@@ -5,6 +5,34 @@ All notable changes to the R3BL VSCode Extensions will be documented in this fil
 The format is based on [Keep a Changelog](http://keepachangelog.com/) and this project
 adheres to [Semantic Versioning](http://semver.org/).
 
+## [2026-11-27] - Deepened R3BL 2027 Theme Background Palette & Refreshed Screenshots
+
+### Package Versions
+
+- **R3BL Theme**: 1.1.3 → 1.1.4
+- **R3BL Extension Pack**: 1.6.2 → 1.6.3
+
+### Changes
+
+- **R3BL Theme 1.1.4**: Proportionally darkened the 3-tier workbench background palette in
+  `R3BL 2027 Theme` and `R3BL 2027 Theme (No Italic)` and refreshed all theme comparison
+  screenshots
+    - **Deepened 3-Tier Workbench Surface Ramp** (`r3bl-2027.edition.json`):
+        - Base (editor, gutter, active tab, panel, breadcrumbs): `#1e1e2e` → `#16171f`
+        - Mantle (sidebar, inactive tabs, hover/suggest/peek/notification widgets):
+          `#181825` → `#121219`
+        - Crust (activity bar, title bar, status bar, tab strip header, badge/button
+          text): `#11111b` → `#0c0d12`
+        - Tab helpers: `tab.hoverBackground` `#28283d` → `#1d1f29` and
+          `tab.unfocusedInactiveBackground` `#0e0e16` → `#0a0b0f`
+    - **Refreshed Documentation & Screenshots**: Replaced `r3bl-2027-theme.jpg`,
+      `r3bl-2026-theme.jpg`, and `r3bl-theme.jpg` with consistent side-by-side comparison
+      captures and updated `packages/r3bl-theme/README.md`
+    - **Unit Tests**: Updated `generateThemes.test.ts` assertions for the new Base,
+      Mantle, and Crust workbench colors
+
+- **R3BL Extension Pack 1.6.3**: Pack version update for `r3bl-theme` 1.1.4
+
 ## [2026-11-26] - Fallback Line Pinning for Jump Points (`Alt+U`)
 
 ### Package Versions

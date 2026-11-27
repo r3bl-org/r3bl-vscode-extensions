@@ -340,8 +340,8 @@ hand-edit `packages/r3bl-theme/themes/*.json` directly**.
 - **Edition Sources (`packages/r3bl-theme/src/editions/`)**:
     - `r3bl-theme.edition.jsonc` — Classic R3BL dark palette
     - `r3bl-2026.edition.json` — Modernized 2026 deep `#0e0f10` dark palette
-    - `r3bl-2027.edition.json` — Upstream Catppuccin Mocha workbench, TextMate, and Neovim
-      rainbow bracket base
+    - `r3bl-2027.edition.json` — Darkened `#16171f` / `#121219` / `#0c0d12` variant
+      derived from Catppuccin Mocha workbench, TextMate, and Neovim rainbow bracket base
 - **Bundled Icon Theme (`packages/r3bl-theme/icons/r3bl-2027-icons/`)**:
     - Contributed as `r3bl-2027-icons` (`R3BL 2027 Icons`) and automatically activated by
       `r3bl-semantic-config` when selecting either `R3BL 2027 Theme` variant

@@ -35,10 +35,11 @@ These extensions are required for full functionality and are automatically insta
 ## What You Get
 
 - **Beautiful Dark Themes & Bundled Icons**: Carefully crafted themes (`R3BL Theme`,
-  `R3BL 2026 Theme` with deep `#0e0f10` background, `R3BL 2027 Theme` combining Catppuccin
-  Mocha workbench/TextMate/rainbow brackets with R3BL semantic tokens, and `No Italic`
-  options), bundled `R3BL 2027 Icons` (from Catppuccin Icons, auto-activated with 2027
-  themes), and 3 selectable comment brightness levels (`dim`, `medium`, `bright`).
+  `R3BL 2026 Theme` with deep `#0e0f10` background, `R3BL 2027 Theme` with a custom
+  darkened `#16171f` 3-tier workbench variant derived from Catppuccin Mocha, rainbow
+  brackets, and R3BL semantic tokens, plus `No Italic` options), bundled `R3BL 2027 Icons`
+  (from Catppuccin Icons, auto-activated with 2027 themes), and 3 selectable comment
+  brightness levels (`dim`, `medium`, `bright`).
 - **Enhanced Rust Experience**: Beyond syntax highlighting, get auto-folding for `use`
   statements and `rustdoc`, a dedicated Structure Navigator for large files, and quick
   inlay hint toggling (`Ctrl+Alt+I`).

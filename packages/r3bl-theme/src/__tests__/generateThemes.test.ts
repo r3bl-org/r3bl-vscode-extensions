@@ -172,11 +172,13 @@ describe("generateThemes", () => {
             })
         }
 
-        it("preserves Catppuccin Mocha workbench and Neovim rainbow bracket colors in R3BL 2027 Theme", () => {
+        it("preserves R3BL 2027 darkened workbench tiers and Neovim rainbow bracket colors in R3BL 2027 Theme", () => {
             const theme2027: VSCodeTheme = JSON.parse(
                 fs.readFileSync(path.join(THEMES_DIR, "r3bl-2027-theme.json"), "utf8"),
             )
-            expect(theme2027.colors["editor.background"]).toBe("#1e1e2e")
+            expect(theme2027.colors["editor.background"]).toBe("#16171f")
+            expect(theme2027.colors["sideBar.background"]).toBe("#121219")
+            expect(theme2027.colors["activityBar.background"]).toBe("#0c0d12")
             expect(theme2027.colors["editorBracketHighlight.foreground1"]).toBe("#f38ba8")
             expect(theme2027.colors["editorBracketHighlight.foreground2"]).toBe("#94e2d5")
             expect(theme2027.colors["editorBracketHighlight.foreground3"]).toBe("#f9e2af")
