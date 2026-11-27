@@ -5,6 +5,36 @@ All notable changes to the R3BL VSCode Extensions will be documented in this fil
 The format is based on [Keep a Changelog](http://keepachangelog.com/) and this project
 adheres to [Semantic Versioning](http://semver.org/).
 
+## [2026-11-26] - Fallback Line Pinning for Jump Points (`Alt+U`)
+
+### Package Versions
+
+- **R3BL Task Management**: 1.5.0 → 1.6.0
+- **R3BL Extension Pack**: 1.6.1 → 1.6.2
+
+### Changes
+
+- **R3BL Task Management 1.6.0**: Added fallback line pinning to `Alt+U` (`Jump to
+  Definition or Pin Line as Jump Point`)
+    - **Definition Pre-Check (`hasExternalDefinition`)**: Queries
+      `vscode.executeDefinitionProvider` before calling `editor.action.revealDefinition`
+      so pressing `Alt+U` on non-jumpable lines (e.g., Markdown files, comments, or
+      sitting directly on a declaration) cleanly pins the line without flashing VS Code's
+      "No definition found" tooltip or opening Peek References
+    - **Standalone Point Recording with Anywhere Deduplication (`recordPoint`)**: Appends
+      pinned lines directly to the active task space's jump points list (`.vscode/jump-points.json`
+      `v3.0`, no schema changes); re-pinning an existing `file:line` moves `currentIndex`
+      to that entry instead of adding a duplicate
+    - **Readable Line-Text Labels**: Pinned fallback lines prefer trimmed line text (up to
+      40 chars) over a single cursor word while continuing to extract code declarations
+      (`fn`, `struct`, `enum`, etc.) when present
+    - **Unit Tests & Documentation**: Added unit tests for `hasExternalDefinition`,
+      `recordPoint`, `preferLineText` labeling, and `jumpAndRecord` fallback flows, and
+      updated extension READMEs
+
+- **R3BL Extension Pack 1.6.2**: Pack version and README update for `r3bl-task-management`
+  1.6.0
+
 ## [2026-11-19] - Unified Editor & Terminal Cursor Colors Across All R3BL Themes
 
 ### Package Versions

@@ -243,7 +243,9 @@ active.
 
 3. **Jump Point Navigation (`Alt+U` / `Alt+Shift+U`):**
     - Place your cursor on any symbol and press **Alt+U** to record a jump point (for the
-      active task space) and jump to its definition.
+      active task space) and jump to its definition—or press **Alt+U** on any non-jumpable
+      line (such as a heading or checklist item in a `.md` file) to pin that line directly
+      into the jump list.
     - Press **Alt+Shift+U** anytime to open that task's **Jump Point Navigation**
       popup—backtrack with `Up` + `Enter`, forward-track with `Down` + `Enter`, remove
       individual stops, or dump all jump points with surrounding code context into a
@@ -288,13 +290,14 @@ a `.code-search` editor tab.
 
 ### Keybindings
 
-| Keybinding    | Command                                          | Description                                                       |
-| :------------ | :----------------------------------------------- | :---------------------------------------------------------------- |
-| `Alt+U`       | `R3BL: Jump to Definition and Record Jump Point` | Record jump point and jump to definition                          |
-| `Alt+Shift+U` | `R3BL: Show Jump Points`                         | Open the Jump Point Navigation popup to navigate or manage points |
+| Keybinding    | Command                                              | Description                                                                               |
+| :------------ | :--------------------------------------------------- | :---------------------------------------------------------------------------------------- |
+| `Alt+U`       | `R3BL: Jump to Definition or Pin Line as Jump Point` | Jump to definition and record jump point, or pin the current line if no definition exists |
+| `Alt+Shift+U` | `R3BL: Show Jump Points`                             | Open the Jump Point Navigation popup to navigate or manage points                         |
 
-These shortcuts work across **all languages** (Rust, TypeScript, Markdown, etc.) whenever
-a definition provider is available.
+These shortcuts work across **all languages and files** (Rust, TypeScript, Markdown,
+etc.)—jumping when an external definition exists, and falling back to pinning the current
+line otherwise.
 
 ### How It Works
 
@@ -305,7 +308,13 @@ a definition provider is available.
 2. **Seamless Drill-Down**: When you are inside the file you just jumped to and press
    `Alt+U` on a field, parameter, or function call to drill deeper, only the new
    destination is appended to the bottom of the stack (`#3`, `#4`, etc.).
-3. **Per-Task Scoping & Cross-IDE Persistence (`.vscode/jump-points.json` v3.0)**: Jump
+3. **Fallback Line Pinning (Markdown & Non-Jumpable Lines)**: When pressing `Alt+U` on a
+   line with no external definition (such as a heading or note in `task/*.md`, a comment,
+   or sitting directly on a declaration), the extension skips VS Code's "No definition
+   found" tooltip and pins that line directly into the jump list using the trimmed line
+   text as its label. Re-pressing `Alt+U` on an already-pinned `file:line` moves the
+   current marker to that existing entry instead of creating a duplicate.
+4. **Per-Task Scoping & Cross-IDE Persistence (`.vscode/jump-points.json` v3.0)**: Jump
    points and `currentIndex` are stored per `taskSpaceId` in `.vscode/jump-points.json`
    (`"version": "3.0"`, with `workspaceState` fallback when no folder is open), and synced
    live across open IDEs (VS Code, Antigravity IDE, etc.) via a `FileSystemWatcher` and
@@ -544,8 +553,9 @@ recommended workflow for most users.
 - `R3BL Task Management: Install Coding Agent Integration` - Install /r3bl-task command
 - `R3BL Task Management: Create Task Space from Task File` - Create from existing task
   file
-- `R3BL: Jump to Definition and Record Jump Point` - Record task-scoped jump point and
-  jump to definition (Alt+U)
+- `R3BL: Jump to Definition or Pin Line as Jump Point` - Jump to definition and record
+  task-scoped jump point, or pin the current line when no external definition exists
+  (Alt+U)
 - `R3BL: Show Jump Points` - Open Jump Point Navigation popup for the active task space
   (Alt+Shift+U)
 

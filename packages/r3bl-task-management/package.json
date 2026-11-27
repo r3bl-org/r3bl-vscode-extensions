@@ -2,7 +2,7 @@
     "name": "r3bl-task-management",
     "displayName": "R3BL Task Management",
     "description": "Preserve spatial context per task with Task Spaces, an explicit Task Stack, and Jump Point Navigation",
-    "version": "1.5.0",
+    "version": "1.6.0",
     "publisher": "R3BL",
     "license": "MIT",
     "engines": {
@@ -89,7 +89,7 @@
             },
             {
                 "command": "r3bl-task-management.jumpAndRecord",
-                "title": "Jump to Definition and Record Jump Point",
+                "title": "Jump to Definition or Pin Line as Jump Point",
                 "category": "R3BL"
             },
             {

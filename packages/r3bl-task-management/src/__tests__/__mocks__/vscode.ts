@@ -146,6 +146,17 @@ export const workspace = {
         | undefined,
     onDidChangeConfiguration: () => ({ dispose: () => {} }),
     findFiles: async (): Promise<Uri[]> => [],
+    asRelativePath: (pathOrUri: string | Uri): string => {
+        const fsPath = typeof pathOrUri === "string" ? pathOrUri : pathOrUri.fsPath
+        const folder =
+            workspace.workspaceFolders && workspace.workspaceFolders.length > 0
+                ? workspace.workspaceFolders[0]
+                : undefined
+        if (folder && fsPath.startsWith(`${folder.uri.fsPath}/`)) {
+            return fsPath.slice(folder.uri.fsPath.length + 1)
+        }
+        return fsPath
+    },
     fs: {
         readFile: async (uri: Uri): Promise<Uint8Array> => {
             const data = __mockFiles.get(uri.fsPath)

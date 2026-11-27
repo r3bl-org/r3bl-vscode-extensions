@@ -38,6 +38,11 @@ export interface ActiveTaskSpaceRef {
     name: string
 }
 
+export type RecordPointResult =
+    | { status: "added"; index: number; total: number }
+    | { status: "existing"; index: number; total: number }
+    | { status: "no-active-task" }
+
 export type JumpQuickPickAction = "jump" | "dump-code-search" | "clear-all"
 
 export interface JumpQuickPickItem extends vscode.QuickPickItem {
@@ -76,11 +81,13 @@ const DECLARATION_KEYWORDS = new Set([
  * - Landing on `pub struct DialogBuffer {` -> `"struct DialogBuffer"`
  * - Landing on `pub async fn apply_event(&mut self)` -> `"fn apply_event"`
  * - Cursor on `DialogBuffer` inside `let b = DialogBuffer::new();` -> `"DialogBuffer"`
+ * - Pinned fallback line (`preferLineText = true`) on `## Phase 2: Cleanup` -> `"## Phase 2: Cleanup"`
  */
 export function extractSymbolLabel(
     lineText: string,
     wordAtCursor?: string,
     fallbackLineNumber?: number,
+    preferLineText: boolean = false,
 ): string {
     const trimmed = lineText.trim()
     const cleanWord = wordAtCursor?.trim()
@@ -94,6 +101,7 @@ export function extractSymbolLabel(
         const keyword = declMatch[1]
         const declaredName = declMatch[2]
         if (
+            preferLineText ||
             !cleanWord ||
             DECLARATION_KEYWORDS.has(cleanWord) ||
             cleanWord === declaredName
@@ -102,7 +110,7 @@ export function extractSymbolLabel(
         }
     }
 
-    if (cleanWord && !DECLARATION_KEYWORDS.has(cleanWord)) {
+    if (!preferLineText && cleanWord && !DECLARATION_KEYWORDS.has(cleanWord)) {
         return cleanWord
     }
 
@@ -118,6 +126,40 @@ export function extractSymbolLabel(
  */
 export function isSameLocation(a: JumpPoint, b: JumpPoint): boolean {
     return a.uriString === b.uriString && a.line === b.line
+}
+
+/**
+ * Checks whether a `vscode.executeDefinitionProvider` response contains at least one
+ * definition target on a different file or line than `(originUriString, originLine)`.
+ * Handles both `vscode.Location` and `vscode.LocationLink`.
+ */
+export function hasExternalDefinition(
+    definitions: readonly (vscode.Location | vscode.LocationLink)[] | undefined,
+    originUriString: string,
+    originLine: number,
+): boolean {
+    if (!definitions || definitions.length === 0) {
+        return false
+    }
+
+    return definitions.some((def) => {
+        const targetUri = "targetUri" in def ? def.targetUri : def.uri
+        const targetRange =
+            "targetSelectionRange" in def && def.targetSelectionRange
+                ? def.targetSelectionRange
+                : "targetRange" in def
+                  ? def.targetRange
+                  : def.range
+
+        if (!targetUri || !targetRange) {
+            return false
+        }
+
+        return (
+            targetUri.toString() !== originUriString ||
+            targetRange.start.line !== originLine
+        )
+    })
 }
 
 /**
@@ -526,6 +568,44 @@ export class JumpPointsManager {
     }
 
     /**
+     * Records a standalone (pinned) jump point for the active task space when `Alt+U`
+     * has no external definition to jump into (e.g., a Markdown line or declaration).
+     *
+     * Uses anywhere deduplication: if a jump point at the same file & line already exists
+     * in the active task's list, updates `currentIndex` to that entry without adding a duplicate.
+     */
+    public recordPoint(point: JumpPoint): RecordPointResult {
+        const taskPoints = this.ensureActiveTaskPoints()
+        if (!taskPoints) {
+            return { status: "no-active-task" }
+        }
+
+        const { points } = taskPoints
+        const existingIndex = points.findIndex((existing) =>
+            isSameLocation(existing, point),
+        )
+
+        if (existingIndex !== -1) {
+            taskPoints.currentIndex = existingIndex
+            this.persist()
+            return {
+                status: "existing",
+                index: existingIndex,
+                total: points.length,
+            }
+        }
+
+        points.push(point)
+        taskPoints.currentIndex = points.length - 1
+        this.persist()
+        return {
+            status: "added",
+            index: taskPoints.currentIndex,
+            total: points.length,
+        }
+    }
+
+    /**
      * Sets the active jump point index when the user selects a jump point from the popup.
      */
     public navigateToIndex(index: number): JumpPoint | undefined {
@@ -680,14 +760,22 @@ export function generateJumpPointsCodeSearchContent(
 /**
  * Captures a `JumpPoint` snapshot from the given `TextEditor`.
  */
-export function captureJumpPoint(editor: vscode.TextEditor): JumpPoint {
+export function captureJumpPoint(
+    editor: vscode.TextEditor,
+    preferLineText: boolean = false,
+): JumpPoint {
     const doc = editor.document
     const pos = editor.selection.active
     const lineText = doc.lineAt(pos.line).text
     const wordRange = doc.getWordRangeAtPosition(pos)
     const wordAtCursor = wordRange ? doc.getText(wordRange) : undefined
 
-    const symbolLabel = extractSymbolLabel(lineText, wordAtCursor, pos.line)
+    const symbolLabel = extractSymbolLabel(
+        lineText,
+        wordAtCursor,
+        pos.line,
+        preferLineText,
+    )
     const relativePath = vscode.workspace.asRelativePath(doc.uri, false)
     const trimmedPreview = lineText.trim()
 
@@ -780,9 +868,28 @@ async function dumpJumpPointsToCodeSearch(points: readonly JumpPoint[]): Promise
     }
 }
 
+function pinCurrentLine(editor: vscode.TextEditor): void {
+    const pinnedPoint = captureJumpPoint(editor, true)
+    const result = jumpPointsManager.recordPoint(pinnedPoint)
+    const filename = path.basename(pinnedPoint.fsPath)
+
+    if (result.status === "added") {
+        showStatusBarMessage(
+            `Pinned #${result.total}: ${pinnedPoint.symbolLabel} (${filename}:${pinnedPoint.line + 1})`,
+            "info",
+        )
+    } else if (result.status === "existing") {
+        showStatusBarMessage(
+            `Already in jump points (#${result.index + 1}/${result.total}): ${filename}:${pinnedPoint.line + 1}`,
+            "info",
+        )
+    }
+}
+
 /**
  * Command handler for `Alt+U` (`r3bl-task-management.jumpAndRecord`).
- * Records the origin (if needed) and the definition destination, then jumps to definition.
+ * Jumps to definition and records origin + destination when an external definition exists;
+ * otherwise falls back to pinning the current line directly into the jump points list.
  */
 export async function jumpAndRecord(): Promise<void> {
     if (!jumpPointsManager.getActiveTaskSpace()) {
@@ -800,6 +907,23 @@ export async function jumpAndRecord(): Promise<void> {
     }
 
     const originSnapshot = captureJumpPoint(editorBefore)
+    const posBefore = editorBefore.selection.active
+
+    let definitions: (vscode.Location | vscode.LocationLink)[] | undefined
+    try {
+        definitions = await vscode.commands.executeCommand<
+            (vscode.Location | vscode.LocationLink)[]
+        >("vscode.executeDefinitionProvider", editorBefore.document.uri, posBefore)
+    } catch {
+        definitions = undefined
+    }
+
+    if (
+        !hasExternalDefinition(definitions, originSnapshot.uriString, originSnapshot.line)
+    ) {
+        pinCurrentLine(editorBefore)
+        return
+    }
 
     await vscode.commands.executeCommand("editor.action.revealDefinition")
 
@@ -811,7 +935,12 @@ export async function jumpAndRecord(): Promise<void> {
     const destSnapshot = captureJumpPoint(editorAfter)
 
     if (isSameLocation(originSnapshot, destSnapshot)) {
-        showStatusBarMessage("No new definition location jumped to", "info")
+        // When multiple external definitions exist, VS Code opens Peek Definition
+        // while keeping the cursor on origin; don't silently pin while peeking.
+        if (definitions && definitions.length > 1) {
+            return
+        }
+        pinCurrentLine(editorAfter)
         return
     }
 
@@ -842,7 +971,7 @@ export async function showJumpPoints(): Promise<void> {
     const points = jumpPointsManager.getPoints()
     if (points.length === 0) {
         showStatusBarMessage(
-            `No jump points recorded for "${activeTask.name}" yet (use Alt+U to jump)`,
+            `No jump points recorded for "${activeTask.name}" yet (use Alt+U to jump or pin)`,
             "info",
         )
         return

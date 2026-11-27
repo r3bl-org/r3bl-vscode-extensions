@@ -87,29 +87,29 @@ These extensions are required for full functionality and are automatically insta
 The most common shortcuts for the R3BL suite. All shortcuts can be customized in VS Code's
 Keyboard Shortcuts settings.
 
-| Shortcut        | Extension       | Action                                                     |
-| :-------------- | :-------------- | :--------------------------------------------------------- |
-| `Alt+Shift+T`   | Task Management | Open task spaces dialog                                    |
-| `Alt+Shift+F`   | Task Management | Finish current task (archive and pop parent / close tabs)  |
-| `Alt+Shift+J`   | Task Management | Pop top task from Task Stack (or close tabs if empty)      |
-| `Alt+Shift+C`   | Task Management | Close current task space (save and close tabs)             |
-| `Alt+Shift+D`   | Fuzzy Search    | Start interactive fuzzy search                             |
-| `Ctrl+Shift+G`  | Fuzzy Search    | Open Git Diff Search Editor (Uncommitted/Commits)          |
-| `Ctrl+R`        | Fuzzy Search    | Refresh Git Diff Search Editor (while tab focused)         |
-| `Alt+O`         | Copy Selection  | Copy file path with line range (compiler syntax)           |
-| `Alt+Shift+O`   | Copy Selection  | Show session copy history and navigation                   |
-| `Ctrl+Shift+Y`  | Semantic Config | Open Rustdoc Structure Navigator                           |
-| `Ctrl+R`        | Semantic Config | Run Flycheck (manual debounced `cargo check`)              |
-| `Ctrl+-`        | Semantic Config | Fold all Rustdocs in current file                          |
-| `Ctrl+=`        | Semantic Config | Unfold all Rustdocs in current file                        |
-| `Ctrl+M`        | Semantic Config | Scroll current line to top                                 |
-| `Ctrl+Shift+L`  | Semantic Config | Insert Rustdoc Link Definition                             |
-| `Ctrl+Alt+I`    | Semantic Config | Toggle editor inlay hints on and off                       |
-| `Alt+U`         | Task Management | Jump to definition and record jump point                   |
-| `Alt+Shift+U`   | Task Management | Show Jump Point Navigation popup (backtrack, export)       |
-| `Alt+E`         | Opened Editors  | Show dropdown of all open editors (Cmd+E on Mac)           |
-| `Ctrl+K Ctrl+T` | Theme           | Change Color Theme                                         |
-| -               | Semantic Config | Set Comment Brightness (`R3BL: Set Comment Brightness...`) |
+| Shortcut        | Extension       | Action                                                         |
+| :-------------- | :-------------- | :------------------------------------------------------------- |
+| `Alt+Shift+T`   | Task Management | Open task spaces dialog                                        |
+| `Alt+Shift+F`   | Task Management | Finish current task (archive and pop parent / close tabs)      |
+| `Alt+Shift+J`   | Task Management | Pop top task from Task Stack (or close tabs if empty)          |
+| `Alt+Shift+C`   | Task Management | Close current task space (save and close tabs)                 |
+| `Alt+Shift+D`   | Fuzzy Search    | Start interactive fuzzy search                                 |
+| `Ctrl+Shift+G`  | Fuzzy Search    | Open Git Diff Search Editor (Uncommitted/Commits)              |
+| `Ctrl+R`        | Fuzzy Search    | Refresh Git Diff Search Editor (while tab focused)             |
+| `Alt+O`         | Copy Selection  | Copy file path with line range (compiler syntax)               |
+| `Alt+Shift+O`   | Copy Selection  | Show session copy history and navigation                       |
+| `Ctrl+Shift+Y`  | Semantic Config | Open Rustdoc Structure Navigator                               |
+| `Ctrl+R`        | Semantic Config | Run Flycheck (manual debounced `cargo check`)                  |
+| `Ctrl+-`        | Semantic Config | Fold all Rustdocs in current file                              |
+| `Ctrl+=`        | Semantic Config | Unfold all Rustdocs in current file                            |
+| `Ctrl+M`        | Semantic Config | Scroll current line to top                                     |
+| `Ctrl+Shift+L`  | Semantic Config | Insert Rustdoc Link Definition                                 |
+| `Ctrl+Alt+I`    | Semantic Config | Toggle editor inlay hints on and off                           |
+| `Alt+U`         | Task Management | Jump to definition and record jump point (or pin current line) |
+| `Alt+Shift+U`   | Task Management | Show Jump Point Navigation popup (backtrack, export)           |
+| `Alt+E`         | Opened Editors  | Show dropdown of all open editors (Cmd+E on Mac)               |
+| `Ctrl+K Ctrl+T` | Theme           | Change Color Theme                                             |
+| -               | Semantic Config | Set Comment Brightness (`R3BL: Set Comment Brightness...`)     |
 
 ## Configuration Highlights
 

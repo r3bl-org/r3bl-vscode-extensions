@@ -9,9 +9,12 @@ import {
     JUMP_POINTS_VERSION,
     extractSymbolLabel,
     isSameLocation,
+    hasExternalDefinition,
     buildJumpQuickPickItems,
     generateJumpPointsCodeSearchContent,
     resolveJumpPointUri,
+    jumpAndRecord,
+    jumpPointsManager,
 } from "../jumpPointNavigator"
 import * as vscode from "vscode"
 
@@ -77,6 +80,78 @@ describe("extractSymbolLabel", () => {
     it("falls back to truncated line text or line number when no word is under cursor", () => {
         expect(extractSymbolLabel("    foo.bar().baz();")).toBe("foo.bar().baz();")
         expect(extractSymbolLabel("   ", undefined, 9)).toBe("line 10")
+    })
+
+    it("prefers full trimmed line text for pinned fallback lines (e.g. Markdown) while preserving code declarations", () => {
+        expect(
+            extractSymbolLabel("## Phase 2: Cleanup Miette", "Phase", 1658, true),
+        ).toBe("## Phase 2: Cleanup Miette")
+        expect(
+            extractSymbolLabel(
+                "- [ ] Replace miette::miette! with structured error enums",
+                "Replace",
+                100,
+                true,
+            ),
+        ).toBe("- [ ] Replace miette::miette! with st...")
+        expect(
+            extractSymbolLabel(
+                "pub fn process(engine: &mut DialogEngine) {",
+                "DialogEngine",
+                12,
+                true,
+            ),
+        ).toBe("fn process")
+        expect(extractSymbolLabel("   ", undefined, 41, true)).toBe("line 42")
+    })
+})
+
+describe("hasExternalDefinition", () => {
+    const originUri = "file:///workspace/task/plan.md"
+
+    it("returns false when definitions are undefined or empty", () => {
+        expect(hasExternalDefinition(undefined, originUri, 10)).toBe(false)
+        expect(hasExternalDefinition([], originUri, 10)).toBe(false)
+    })
+
+    it("returns false when definitions only point to the same file and line", () => {
+        const sameLocation = {
+            uri: vscode.Uri.file("/workspace/task/plan.md"),
+            range: { start: { line: 10, character: 0 }, end: { line: 10, character: 5 } },
+        } as unknown as vscode.Location
+
+        const sameLocationLink = {
+            targetUri: vscode.Uri.file("/workspace/task/plan.md"),
+            targetRange: {
+                start: { line: 10, character: 0 },
+                end: { line: 12, character: 0 },
+            },
+            targetSelectionRange: {
+                start: { line: 10, character: 4 },
+                end: { line: 10, character: 9 },
+            },
+        } as unknown as vscode.LocationLink
+
+        expect(hasExternalDefinition([sameLocation], originUri, 10)).toBe(false)
+        expect(hasExternalDefinition([sameLocationLink], originUri, 10)).toBe(false)
+    })
+
+    it("returns true when any Location or LocationLink points to another line or file", () => {
+        const differentLine = {
+            uri: vscode.Uri.file("/workspace/task/plan.md"),
+            range: { start: { line: 25, character: 0 }, end: { line: 25, character: 5 } },
+        } as unknown as vscode.Location
+
+        const differentFileLink = {
+            targetUri: vscode.Uri.file("/workspace/src/lib.rs"),
+            targetRange: {
+                start: { line: 10, character: 0 },
+                end: { line: 10, character: 10 },
+            },
+        } as unknown as vscode.LocationLink
+
+        expect(hasExternalDefinition([differentLine], originUri, 10)).toBe(true)
+        expect(hasExternalDefinition([differentFileLink], originUri, 10)).toBe(true)
     })
 })
 
@@ -242,6 +317,57 @@ describe("JumpPointsManager", () => {
         manager.clear()
         expect(manager.getPoints()).toEqual([])
         expect(manager.getCurrentIndex()).toBe(-1)
+    })
+
+    it("records standalone pinned points with anywhere deduplication and integrates with recordJump", () => {
+        const mdPoint = makePoint({
+            relativePath: "task/cleanup-miette.md",
+            line: 1658,
+            symbolLabel: "## Phase 2: Cleanup Miette",
+        })
+        const codeOrigin = makePoint({
+            relativePath: "src/editor.rs",
+            line: 141,
+            symbolLabel: "DialogBuffer",
+        })
+        const codeDest = makePoint({
+            relativePath: "src/dialog_buffer.rs",
+            line: 17,
+            symbolLabel: "struct DialogBuffer",
+        })
+
+        // Pin a Markdown line on an empty list
+        expect(manager.recordPoint(mdPoint)).toEqual({
+            status: "added",
+            index: 0,
+            total: 1,
+        })
+        expect(manager.getPoints()).toEqual([mdPoint])
+        expect(manager.getCurrentIndex()).toBe(0)
+
+        // Subsequent definition jump from a different file records both origin and destination
+        manager.recordJump(codeOrigin, codeDest)
+        expect(manager.getPoints()).toEqual([mdPoint, codeOrigin, codeDest])
+        expect(manager.getCurrentIndex()).toBe(2)
+
+        // Re-pinning the earlier Markdown line deduplicates anywhere & moves currentIndex back to 0
+        const mdPointSameLineDifferentCol = makePoint({
+            relativePath: "task/cleanup-miette.md",
+            line: 1658,
+            character: 12,
+            symbolLabel: "## Phase 2: Cleanup Miette",
+        })
+        expect(manager.recordPoint(mdPointSameLineDifferentCol)).toEqual({
+            status: "existing",
+            index: 0,
+            total: 3,
+        })
+        expect(manager.getPoints()).toEqual([mdPoint, codeOrigin, codeDest])
+        expect(manager.getCurrentIndex()).toBe(0)
+
+        // No active task space returns no-active-task
+        activeTask = undefined
+        expect(manager.recordPoint(mdPoint)).toEqual({ status: "no-active-task" })
     })
 
     it("restores points and currentIndex from workspaceState fallback when no workspace is open", async () => {
@@ -621,5 +747,230 @@ describe("resolveJumpPointUri", () => {
         expect(resolved.toString()).toBe(
             "file:///home/user/.cargo/registry/src/tokio/lib.rs",
         )
+    })
+})
+
+describe("jumpAndRecord command fallback behavior", () => {
+    const mockWindow = vscode.window as unknown as {
+        activeTextEditor: vscode.TextEditor | undefined
+    }
+    const mockWorkspace = vscode.workspace as unknown as {
+        workspaceFolders:
+            | Array<{ uri: vscode.Uri; name: string; index: number }>
+            | undefined
+    }
+    const mockFiles = (vscode as unknown as { __mockFiles: Map<string, Uint8Array> })
+        .__mockFiles
+
+    function makeMockEditor(
+        fsPath: string,
+        line: number,
+        lineText: string,
+        wordAtCursor?: string,
+        character: number = 0,
+    ): vscode.TextEditor {
+        const uri = vscode.Uri.file(fsPath)
+        const wordRange = wordAtCursor
+            ? { start: 0, end: wordAtCursor.length }
+            : undefined
+        return {
+            document: {
+                uri,
+                lineAt: () => ({ text: lineText }),
+                getWordRangeAtPosition: () => wordRange,
+                getText: () => wordAtCursor ?? "",
+            },
+            selection: {
+                active: { line, character },
+            },
+        } as unknown as vscode.TextEditor
+    }
+
+    beforeEach(async () => {
+        mockFiles.clear()
+        mockWorkspace.workspaceFolders = [
+            { uri: vscode.Uri.file("/repo"), name: "repo", index: 0 },
+        ]
+        const emptyMemento: vscode.Memento = {
+            keys: () => [],
+            get: () => undefined,
+            update: async () => {},
+        }
+        await jumpPointsManager.initialize(emptyMemento, () => ({
+            id: "task-md",
+            name: "Markdown Task",
+        }))
+    })
+
+    afterEach(() => {
+        jest.restoreAllMocks()
+        mockWindow.activeTextEditor = undefined
+        mockWorkspace.workspaceFolders = undefined
+        mockFiles.clear()
+    })
+
+    it("skips revealDefinition and pins current line with full line label when no definition exists (e.g., Markdown)", async () => {
+        const mdEditor = makeMockEditor(
+            "/repo/task/cleanup-miette-error-sloppiness.md",
+            1658,
+            "## Phase 2: Clean up miette errors",
+            "Phase",
+            5,
+        )
+        mockWindow.activeTextEditor = mdEditor
+
+        const execSpy = jest
+            .spyOn(vscode.commands, "executeCommand")
+            .mockImplementation(async (command: string) => {
+                if (command === "vscode.executeDefinitionProvider") {
+                    return []
+                }
+                return undefined
+            })
+
+        await jumpAndRecord()
+
+        expect(execSpy).toHaveBeenCalledWith(
+            "vscode.executeDefinitionProvider",
+            mdEditor.document.uri,
+            mdEditor.selection.active,
+        )
+        expect(execSpy).not.toHaveBeenCalledWith("editor.action.revealDefinition")
+
+        const points = jumpPointsManager.getPoints()
+        expect(points).toHaveLength(1)
+        expect(points[0].relativePath).toBe("task/cleanup-miette-error-sloppiness.md")
+        expect(points[0].line).toBe(1658)
+        expect(points[0].symbolLabel).toBe("## Phase 2: Clean up miette errors")
+        expect(jumpPointsManager.getCurrentIndex()).toBe(0)
+
+        // Pressing Alt+U again on the same line does not duplicate it
+        await jumpAndRecord()
+        expect(jumpPointsManager.getPoints()).toHaveLength(1)
+    })
+
+    it("skips revealDefinition and pins declaration line when definition only points to itself", async () => {
+        const rustEditor = makeMockEditor(
+            "/repo/src/lib.rs",
+            40,
+            "pub async fn apply_event(&mut self) {",
+            "apply_event",
+            15,
+        )
+        mockWindow.activeTextEditor = rustEditor
+
+        const execSpy = jest
+            .spyOn(vscode.commands, "executeCommand")
+            .mockImplementation(async (command: string) => {
+                if (command === "vscode.executeDefinitionProvider") {
+                    return [
+                        {
+                            uri: rustEditor.document.uri,
+                            range: {
+                                start: { line: 40, character: 13 },
+                                end: { line: 40, character: 24 },
+                            },
+                        },
+                    ]
+                }
+                return undefined
+            })
+
+        await jumpAndRecord()
+
+        expect(execSpy).not.toHaveBeenCalledWith("editor.action.revealDefinition")
+        const points = jumpPointsManager.getPoints()
+        expect(points).toHaveLength(1)
+        expect(points[0].symbolLabel).toBe("fn apply_event")
+    })
+
+    it("jumps and records origin + destination when an external definition exists", async () => {
+        const originEditor = makeMockEditor(
+            "/repo/src/caller.rs",
+            10,
+            "    let b = DialogBuffer::new();",
+            "DialogBuffer",
+            14,
+        )
+        const destEditor = makeMockEditor(
+            "/repo/src/dialog_buffer.rs",
+            17,
+            "pub struct DialogBuffer {",
+            "DialogBuffer",
+            11,
+        )
+        mockWindow.activeTextEditor = originEditor
+
+        const execSpy = jest
+            .spyOn(vscode.commands, "executeCommand")
+            .mockImplementation(async (command: string) => {
+                if (command === "vscode.executeDefinitionProvider") {
+                    return [
+                        {
+                            uri: destEditor.document.uri,
+                            range: {
+                                start: { line: 17, character: 11 },
+                                end: { line: 17, character: 23 },
+                            },
+                        },
+                    ]
+                }
+                if (command === "editor.action.revealDefinition") {
+                    mockWindow.activeTextEditor = destEditor
+                }
+                return undefined
+            })
+
+        await jumpAndRecord()
+
+        expect(execSpy).toHaveBeenCalledWith("editor.action.revealDefinition")
+        const points = jumpPointsManager.getPoints()
+        expect(points).toHaveLength(2)
+        expect(points[0].relativePath).toBe("src/caller.rs")
+        expect(points[0].symbolLabel).toBe("DialogBuffer")
+        expect(points[1].relativePath).toBe("src/dialog_buffer.rs")
+        expect(points[1].symbolLabel).toBe("struct DialogBuffer")
+        expect(jumpPointsManager.getCurrentIndex()).toBe(1)
+    })
+
+    it("does not silently pin when multiple external definitions keep cursor on origin (Peek Definition)", async () => {
+        const originEditor = makeMockEditor(
+            "/repo/src/caller.rs",
+            10,
+            "    foo.render();",
+            "render",
+            8,
+        )
+        mockWindow.activeTextEditor = originEditor
+
+        jest.spyOn(vscode.commands, "executeCommand").mockImplementation(
+            async (command: string) => {
+                if (command === "vscode.executeDefinitionProvider") {
+                    return [
+                        {
+                            uri: vscode.Uri.file("/repo/src/a.rs"),
+                            range: {
+                                start: { line: 5, character: 0 },
+                                end: { line: 5, character: 6 },
+                            },
+                        },
+                        {
+                            uri: vscode.Uri.file("/repo/src/b.rs"),
+                            range: {
+                                start: { line: 8, character: 0 },
+                                end: { line: 8, character: 6 },
+                            },
+                        },
+                    ]
+                }
+                // Simulate Peek Definition opening while leaving activeTextEditor on origin
+                return undefined
+            },
+        )
+
+        await jumpAndRecord()
+
+        expect(jumpPointsManager.getPoints()).toEqual([])
+        expect(jumpPointsManager.getCurrentIndex()).toBe(-1)
     })
 })
