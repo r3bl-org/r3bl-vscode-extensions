@@ -5,6 +5,23 @@ All notable changes to the R3BL VSCode Extensions will be documented in this fil
 The format is based on [Keep a Changelog](http://keepachangelog.com/) and this project
 adheres to [Semantic Versioning](http://semver.org/).
 
+## [2026-11-27] - Clarify R3BL Theme README Screenshot Captions
+
+### Package Versions
+
+- **R3BL Theme**: 1.1.4 → 1.1.5
+- **R3BL Extension Pack**: 1.6.3 → 1.6.4
+
+### Changes
+
+- **R3BL Theme 1.1.5**: Clarified the Screenshots section in `packages/r3bl-theme/README.md`
+    - Clarified that the three screenshots showcase the regular themes (with italic
+      styling for keywords and emphasis) alongside their matching `(No Italic)` variants
+    - Removed redundant `"Also available as ... (No Italic)."` and stale inlay-hint text
+      from the per-screenshot captions
+
+- **R3BL Extension Pack 1.6.4**: Pack version update for `r3bl-theme` 1.1.5
+
 ## [2026-11-27] - Deepened R3BL 2027 Theme Background Palette & Refreshed Screenshots
 
 ### Package Versions

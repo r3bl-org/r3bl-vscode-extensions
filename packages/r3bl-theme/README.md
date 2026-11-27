@@ -55,30 +55,30 @@ Markdown development with enhanced readability and visual appeal.
 
 ## Screenshots
 
-All three themes are shown below on the same Rust file for direct visual comparison. Each
-theme also includes a matching **`(No Italic)`** variant (`R3BL 2027 Theme (No Italic)`,
-`R3BL 2026 Theme (No Italic)`, and `R3BL Theme (No Italic)`) with identical colors and
+All three regular themes (which include italic styling for keywords and emphasis) are
+shown below on the same Rust file for direct visual comparison. Each theme also ships with
+a matching **`(No Italic)`** variant (`R3BL 2027 Theme (No Italic)`,
+`R3BL 2026 Theme (No Italic)`, and `R3BL Theme (No Italic)`) using identical colors and
 straight, non-italic typography.
 
 ### R3BL 2027 Theme
 
 ![R3BL 2027 Theme](https://raw.githubusercontent.com/r3bl-org/r3bl-vscode-extensions/main/packages/r3bl-theme/images/r3bl-2027-theme.jpg)
 _Custom darkened 3-tier slate workbench (`#16171f` / `#121219` / `#0c0d12`, Catppuccin
-Mocha variant), bundled **R3BL 2027 Icons**, rainbow bracket guides, R3BL semantic tokens,
-and pill-tinted inlay hints. Also available as `R3BL 2027 Theme (No Italic)`._
+Mocha variant), bundled **R3BL 2027 Icons**, rainbow bracket guides, and R3BL semantic
+tokens._
 
 ### R3BL 2026 Theme
 
 ![R3BL 2026 Theme](https://raw.githubusercontent.com/r3bl-org/r3bl-vscode-extensions/main/packages/r3bl-theme/images/r3bl-2026-theme.jpg)
-_Modernized 2026 dark palette with deep `#0e0f10` editor and sidebar background, R3BL
-semantic tokens, and pill-tinted inlay hints. Also available as
-`R3BL 2026 Theme (No Italic)`._
+_Modernized 2026 dark palette with deep `#0e0f10` editor and sidebar background and R3BL
+semantic tokens._
 
 ### R3BL Theme
 
 ![R3BL Theme](https://raw.githubusercontent.com/r3bl-org/r3bl-vscode-extensions/main/packages/r3bl-theme/images/r3bl-theme.jpg)
 _Classic R3BL dark palette (`#0e1419` editor / `#121c26` sidebar) with R3BL semantic
-tokens and pill-tinted inlay hints. Also available as `R3BL Theme (No Italic)`._
+tokens._
 
 ## Installation
 
