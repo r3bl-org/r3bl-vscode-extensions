@@ -5,6 +5,24 @@ All notable changes to the R3BL VSCode Extensions will be documented in this fil
 The format is based on [Keep a Changelog](http://keepachangelog.com/) and this project
 adheres to [Semantic Versioning](http://semver.org/).
 
+## [2026-12-02] - Refresh R3BL Theme Screenshots with Lossless PNGs
+
+### Package Versions
+
+- **R3BL Theme**: 1.1.5 → 1.1.6
+- **R3BL Extension Pack**: 1.6.5 → 1.6.6
+
+### Changes
+
+- **R3BL Theme 1.1.6**: Replaced README screenshots with crisp, lossless PNG captures
+    - Replaced `r3bl-2027-theme.jpg`, `r3bl-2026-theme.jpg`, and `r3bl-theme.jpg` with
+      lossless `r3bl-2027-theme.png`, `r3bl-2026-theme.png`, and `r3bl-theme.png` images
+      accurately showing each theme's current palette, semantic highlighting, active
+      bracket guides, bundled R3BL 2027 Icons, and pill-tinted inlay hints
+    - Updated image URLs and captions in `packages/r3bl-theme/README.md`
+
+- **R3BL Extension Pack 1.6.6**: Pack version update for `r3bl-theme` 1.1.6
+
 ## [2026-12-02] - Switch Opened Editors Popup to MRU Order (`Alt+E`)
 
 ### Package Versions

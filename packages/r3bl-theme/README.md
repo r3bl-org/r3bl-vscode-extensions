@@ -63,22 +63,22 @@ straight, non-italic typography.
 
 ### R3BL 2027 Theme
 
-![R3BL 2027 Theme](https://raw.githubusercontent.com/r3bl-org/r3bl-vscode-extensions/main/packages/r3bl-theme/images/r3bl-2027-theme.jpg)
+![R3BL 2027 Theme](https://raw.githubusercontent.com/r3bl-org/r3bl-vscode-extensions/main/packages/r3bl-theme/images/r3bl-2027-theme.png)
 _Custom darkened 3-tier slate workbench (`#16171f` / `#121219` / `#0c0d12`, Catppuccin
-Mocha variant), bundled **R3BL 2027 Icons**, rainbow bracket guides, and R3BL semantic
-tokens._
+Mocha variant), bundled **R3BL 2027 Icons**, rainbow bracket guides, R3BL semantic tokens,
+and pill-tinted inlay hints._
 
 ### R3BL 2026 Theme
 
-![R3BL 2026 Theme](https://raw.githubusercontent.com/r3bl-org/r3bl-vscode-extensions/main/packages/r3bl-theme/images/r3bl-2026-theme.jpg)
-_Modernized 2026 dark palette with deep `#0e0f10` editor and sidebar background and R3BL
-semantic tokens._
+![R3BL 2026 Theme](https://raw.githubusercontent.com/r3bl-org/r3bl-vscode-extensions/main/packages/r3bl-theme/images/r3bl-2026-theme.png)
+_Modernized 2026 dark palette with deep `#0e0f10` editor and sidebar background, R3BL
+semantic tokens, and pill-tinted inlay hints._
 
 ### R3BL Theme
 
-![R3BL Theme](https://raw.githubusercontent.com/r3bl-org/r3bl-vscode-extensions/main/packages/r3bl-theme/images/r3bl-theme.jpg)
+![R3BL Theme](https://raw.githubusercontent.com/r3bl-org/r3bl-vscode-extensions/main/packages/r3bl-theme/images/r3bl-theme.png)
 _Classic R3BL dark palette (`#0e1419` editor / `#121c26` sidebar) with R3BL semantic
-tokens._
+tokens and pill-tinted inlay hints._
 
 ## Installation
 
