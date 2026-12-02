@@ -10,7 +10,7 @@ export function activate(context: vscode.ExtensionContext): void {
     const commandsToRegister: Array<{ id: string; targetCommand: string }> = [
         {
             id: "r3bl-opened-editors.openedEditors",
-            targetCommand: "workbench.action.showAllEditors",
+            targetCommand: "workbench.action.showAllEditorsByMostRecentlyUsed",
         },
         {
             id: "r3bl-opened-editors.focusOpenEditorsView",

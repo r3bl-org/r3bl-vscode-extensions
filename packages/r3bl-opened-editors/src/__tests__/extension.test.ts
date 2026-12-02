@@ -27,14 +27,14 @@ describe("r3bl-opened-editors extension", () => {
         expect(mockContext.subscriptions.length).toBe(3)
     })
 
-    test("openedEditors command triggers workbench.action.showAllEditors", async () => {
+    test("openedEditors command triggers workbench.action.showAllEditorsByMostRecentlyUsed", async () => {
         activate(mockContext)
 
         const handler = registeredCommands.get("r3bl-opened-editors.openedEditors")
         expect(handler).toBeDefined()
         await handler!()
         expect(commands.executeCommand).toHaveBeenCalledWith(
-            "workbench.action.showAllEditors",
+            "workbench.action.showAllEditorsByMostRecentlyUsed",
         )
     })
 

@@ -53,8 +53,8 @@ These extensions are required for full functionality and are automatically insta
 - **Fast Fuzzy Search**: Lightning-fast file content search powered by `rg` and `fzf` with
   live preview.
 - **Instant Opened Editors Switcher**: Single-stroke switcher (`Alt+E` on Linux/Windows,
-  `Cmd+E` on macOS) to instantly pop open a searchable list of all open files, or navigate
-  active tabs vertically in the sidebar.
+  `Cmd+E` on macOS) to instantly pop open a searchable MRU list of all open files with the
+  active tab preselected, or navigate active tabs vertically in the sidebar.
 - **Compiler Syntax Copying**: Quick file path copying with line ranges in standard
   compiler format (`path:1-10` or `path:5`) without `@` prefix. Supports both relative
   paths (within workspace) and absolute paths (outside workspace).
@@ -108,7 +108,7 @@ Keyboard Shortcuts settings.
 | `Ctrl+Alt+I`    | Semantic Config | Toggle editor inlay hints on and off                           |
 | `Alt+U`         | Task Management | Jump to definition and record jump point (or pin current line) |
 | `Alt+Shift+U`   | Task Management | Show Jump Point Navigation popup (backtrack, export)           |
-| `Alt+E`         | Opened Editors  | Show dropdown of all open editors (Cmd+E on Mac)               |
+| `Alt+E`         | Opened Editors  | Show MRU dropdown of all open editors (Cmd+E on Mac)           |
 | `Ctrl+K Ctrl+T` | Theme           | Change Color Theme                                             |
 | -               | Semantic Config | Set Comment Brightness (`R3BL: Set Comment Brightness...`)     |
 

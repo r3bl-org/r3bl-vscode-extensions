@@ -20,13 +20,14 @@ across multiple splits and editor groups. As tabs overflow horizontally off the 
 
 - Visual tab bars become truncated, hidden, or squished.
 - Navigating with `Ctrl+Tab` cycles through MRU history slowly.
-- Opening the Command Palette and typing `edt ` requires extra keystrokes.
+- Opening the Command Palette and typing `edt mru ` requires extra keystrokes.
 
 **R3BL Opened Editors** solves this by uniting two essential keyboard workflows:
 
 1. **Instant Keyboard Switcher (`Alt+E` / `Cmd+E`)**: Press `Alt+E` (or `Cmd+E` on macOS)
-   from anywhere to immediately pop open the searchable QuickPick list of all open editors
-   across every editor group.
+   from anywhere to immediately pop open the searchable Most Recently Used (MRU) QuickPick
+   list of all open editors across every editor group, with the currently active tab
+   preselected at the top.
 2. **Vertical Sidebar Navigation**: Pair with VS Code's vertical **Open Editors** panel in
    the sidebar to see all open tabs listed vertically in a clean tree, complete with dirty
    indicators, save-all actions, and instant switching. This allows you to work with your
@@ -41,8 +42,11 @@ across multiple splits and editor groups. As tabs overflow horizontally off the 
 
 ### 1. Rapid Keyboard Switcher (Alt+E / Cmd+E)
 
-- Instantly summons VS Code's native Open Editors QuickPick list across all active editor
+- Instantly summons VS Code's native Most Recently Used (`edt mru`) Open Editors QuickPick
+  list (`workbench.action.showAllEditorsByMostRecentlyUsed`) across all active editor
   groups.
+- Preselects the currently active tab at the top of the list, with your previously visited
+  tab immediately below it (`Alt+E` → `Down` → `Enter` bounces right back).
 - Allows instant fuzzy-filtering and jumping between open tabs without taking your hands
   off the keyboard.
 - Bound by default to `Alt+E` (`Cmd+E` on macOS) for muscle-memory convenience.

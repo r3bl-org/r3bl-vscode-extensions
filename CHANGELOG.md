@@ -5,6 +5,28 @@ All notable changes to the R3BL VSCode Extensions will be documented in this fil
 The format is based on [Keep a Changelog](http://keepachangelog.com/) and this project
 adheres to [Semantic Versioning](http://semver.org/).
 
+## [2026-12-02] - Switch Opened Editors Popup to MRU Order (`Alt+E`)
+
+### Package Versions
+
+- **R3BL Opened Editors**: 1.0.1 → 1.0.2
+- **R3BL Extension Pack**: 1.6.4 → 1.6.5
+
+### Changes
+
+- **R3BL Opened Editors 1.0.2**: Switched `r3bl-opened-editors.openedEditors` (`Alt+E` /
+  `Cmd+E`) to VS Code's Most Recently Used open editors picker
+    - Changed the delegated target command from `workbench.action.showAllEditors` to
+      `workbench.action.showAllEditorsByMostRecentlyUsed` (`edt mru`) so the currently
+      active tab is always preselected at the top of the popup and the previously visited
+      tab sits immediately below it
+    - Updated Jest unit tests in `packages/r3bl-opened-editors/src/__tests__/extension.test.ts`
+    - Updated `packages/r3bl-opened-editors/README.md` and
+      `packages/r3bl-extension-pack/README.md` to document MRU ordering and active-tab
+      preselection
+
+- **R3BL Extension Pack 1.6.5**: Pack version update for `r3bl-opened-editors` 1.0.2
+
 ## [2026-11-27] - Clarify R3BL Theme README Screenshot Captions
 
 ### Package Versions
