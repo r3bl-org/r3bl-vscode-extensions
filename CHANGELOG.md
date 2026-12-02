@@ -5,6 +5,29 @@ All notable changes to the R3BL VSCode Extensions will be documented in this fil
 The format is based on [Keep a Changelog](http://keepachangelog.com/) and this project
 adheres to [Semantic Versioning](http://semver.org/).
 
+## [2026-12-02] - Improve R3BL 2027 Breadcrumbs & Sticky Scroll Contrast
+
+### Package Versions
+
+- **R3BL Theme**: 1.1.6 → 1.1.7
+- **R3BL Extension Pack**: 1.6.6 → 1.6.7
+
+### Changes
+
+- **R3BL Theme 1.1.7**: Improved visual separation between breadcrumbs, sticky scroll,
+  and the editor canvas in `R3BL 2027 Theme` (and `R3BL 2027 Theme (No Italic)`), and
+  refreshed theme screenshots
+    - Deepened `breadcrumb.background` (`#16171f` → `#07080b`) and tinted
+      `breadcrumb.foreground` (`#cdd6f4cc` → `#b5a270`) for clear contrast against the
+      sticky scroll header
+    - Set `editorStickyScroll.background` to `#121219` (matching the sidebar mantle tier)
+      and `editorStickyScroll.shadow` to `#00000073` for a crisp yet subtle drop shadow
+      above the `#16171f` editor canvas
+    - Updated `r3bl-2027-theme.png`, `r3bl-2026-theme.png`, and `r3bl-theme.png` in
+      `packages/r3bl-theme/images/`
+
+- **R3BL Extension Pack 1.6.7**: Pack version update for `r3bl-theme` 1.1.7
+
 ## [2026-12-02] - Refresh R3BL Theme Screenshots with Lossless PNGs
 
 ### Package Versions
