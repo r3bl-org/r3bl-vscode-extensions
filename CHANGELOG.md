@@ -5,6 +5,20 @@ All notable changes to the R3BL VSCode Extensions will be documented in this fil
 The format is based on [Keep a Changelog](http://keepachangelog.com/) and this project
 adheres to [Semantic Versioning](http://semver.org/).
 
+## [2026-12-08] - Rename Interactive Search Command to Fuzzy Search
+
+### Package Versions
+
+- **R3BL Fuzzy Search**: 1.4.3 → 1.4.4
+- **R3BL Extension Pack**: 1.6.7 → 1.6.8
+
+### Changes
+
+- **R3BL Fuzzy Search 1.4.4**: Renamed Command Palette title for
+  `r3bl-fuzzy-search.searchInFiles` from `R3BL: Interactive Search` to
+  `R3BL: Fuzzy Search`
+- **R3BL Extension Pack 1.6.8**: Pack version update for `r3bl-fuzzy-search` 1.4.4
+
 ## [2026-12-02] - Improve R3BL 2027 Breadcrumbs & Sticky Scroll Contrast
 
 ### Package Versions

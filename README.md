@@ -85,7 +85,7 @@ User Installs Extension Pack
     - Provides simplified API wrappers that call r3bl-shared services
 
 > **Note for developers:** These are internal packages used by the extensions above. See
-> [CLAUDE.md](CLAUDE.md) for development details.
+> [AGENTS.md](AGENTS.md) for development details.
 
 ## Installation
 
@@ -150,7 +150,7 @@ npm install
 6. Update `script_lib.sh`, `build.sh`, `install.sh`
 7. Build and test
 
-See [CLAUDE.md](CLAUDE.md) for detailed development instructions.
+See [AGENTS.md](AGENTS.md) for detailed development instructions.
 
 ### Building
 

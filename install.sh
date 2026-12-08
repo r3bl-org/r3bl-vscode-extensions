@@ -70,6 +70,33 @@ purge_untrusted_extension() {
     rm -rf "$HOME/.antigravity-ide/extensions/${ext_id}"* 2>/dev/null || true
 }
 
+# Helper function to unpin r3bl.* extensions in all IDE extensions.json registries
+# so local .vsix dev installs remain eligible for marketplace / Open VSX auto-updates
+# when newer versions are published from another machine.
+unpin_r3bl_extensions() {
+    echo ""
+    echo -e "${BLUE}Unpinning R3BL extensions for automatic marketplace updates...${NC}"
+    local ext_registries=(
+        "$HOME/.vscode/extensions/extensions.json"
+        "$HOME/.vscode-insiders/extensions/extensions.json"
+        "$HOME/.vscode-oss/extensions/extensions.json"
+        "$HOME/.vscode-oss-insiders/extensions/extensions.json"
+        "$HOME/.vscodium-insiders/extensions/extensions.json"
+        "$HOME/.antigravity-ide/extensions/extensions.json"
+    )
+
+    for reg in "${ext_registries[@]}"; do
+        if [ -f "$reg" ] && jq -e 'any(.[]; (.identifier.id | ascii_downcase | startswith("r3bl.")) and .metadata.pinned == true)' "$reg" >/dev/null 2>&1; then
+            local tmp_reg="${reg}.tmp"
+            if jq 'map(if (.identifier.id | ascii_downcase | startswith("r3bl.")) and has("metadata") and (.metadata != null) then .metadata.pinned = false else . end)' "$reg" > "$tmp_reg" && [ -s "$tmp_reg" ]; then
+                mv "$tmp_reg" "$reg"
+            else
+                rm -f "$tmp_reg"
+            fi
+        fi
+    done
+}
+
 # Purge untrusted third-party extension
 purge_untrusted_extension "nicholashsiang.vscode-opened-editors"
 
@@ -121,6 +148,9 @@ for entry in "${EDITORS[@]}"; do
     fi
 done
 
+# Unpin r3bl.* extensions so local .vsix builds don't block future marketplace auto-updates
+unpin_r3bl_extensions
+
 echo ""
 echo -e "${GREEN}🎉 Installation complete!${NC}"
 echo ""
@@ -132,6 +162,7 @@ echo "  • R3BL Semantic Configuration - Enhanced Rust syntax highlighting"
 echo "  • R3BL Task Management - Manage task spaces and organize open tabs"
 echo "  • R3BL Copy Selection Path and Range - Copy file paths with line ranges"
 echo "  • R3BL Fuzzy Search - Fuzzy search in files using fzf"
+echo "  • R3BL Opened Editors - Fast opened editors MRU switcher (Alt+E / Cmd+E)"
 echo "  • rust-analyzer - Official Rust language server"
 echo ""
 echo -e "${BLUE}Next steps:${NC}"

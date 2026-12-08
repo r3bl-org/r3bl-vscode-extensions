@@ -76,6 +76,22 @@ Follow this "slow and steady" workflow for all non-trivial changes:
 
 ---
 
+## Output & Context Discipline
+
+- **Default Communication Style (Caveman Mode)**: Always communicate in Caveman mode by
+  default:
+    - **Answer First**: Direct answer, then reason, then next step. No intro or outro.
+    - **Eliminate Ceremony**: No greetings, filler, signoffs, or recaps.
+    - **Payload Verbatim**: Code blocks, diffs, commands, file paths, numbers, and errors
+      remain 100% exact.
+    - **Concise Phrasing**: Short, active sentences. Omit optional filler words.
+    - **Exceptions**: Use full plain English only for critical security warnings or
+      required clarifications.
+    - **Exit Condition**: Revert to normal style only if user explicitly says "normal
+      mode" or "stop caveman".
+
+---
+
 ## Local Workflows (.agent/)
 
 For repo-specific workflows, capabilities are defined in the `.agent/` directory. When a
@@ -111,6 +127,13 @@ extensions for fast incremental builds:
 
 Always use `./install.sh` to install all built extensions locally across all detected
 editors (`code`, `code-insiders`, `codium`, `codium-insiders`, and `antigravity-ide`).
+
+After installing the `.vsix` bundles, `./install.sh` automatically unpins `r3bl.*` entries
+(`.metadata.pinned = false`) in each editor's `extensions.json`. VS Code / VSCodium /
+Antigravity CLI `.vsix` installs default to `"pinned": true`, which would otherwise block
+future VS Marketplace / Open VSX auto-updates when newer versions are published from
+another machine. Unpinning never downgrades local dev builds (`outdated` requires a
+strictly higher gallery version).
 
 ## Context Guardrail
 
