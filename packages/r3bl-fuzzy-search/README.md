@@ -10,8 +10,8 @@ results. Combined with a powerful Git Diff Search Editor for high-efficiency cod
 
 ### 1. Reviewing AI-Generated Changes
 
-Coding Agents (Claude Code, Copilot, Cursor) often modify dozens of files in a single
-turn. The **Git Diff Search Editor** (`Ctrl+Shift+G`) is purpose-built for this:
+LLM coding agents (such as `agy-cli`) often modify dozens of files in a single turn. The
+**Git Diff Search Editor** (`Ctrl+Shift+G`) is purpose-built for this:
 
 - **Unified Review**: See all uncommitted changes (staged and unstaged) or recent commits
   in a single, searchable tab.

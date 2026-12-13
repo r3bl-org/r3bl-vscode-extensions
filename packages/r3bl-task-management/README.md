@@ -121,16 +121,14 @@ with **Alt+U**, you spot an unrelated bug in `Pool::acquire`:
 
 ### Coding Agent Collaboration
 
-Run multiple Coding Agent instances in parallel (e.g., Claude Code, Gemini CLI in
-different terminal tabs or tmux panes), each working on different aspects of your work.
-Create task spaces for each to organize files, trace agent changes with `Alt+U`, export
-jump points to `.code-search` tabs for review or prompt context, and switch contexts
-seamlessly.
+Run multiple LLM coding agent instances in parallel (e.g., `agy-cli` in different terminal
+tabs or tmux panes), each working on different aspects of your work. Create task spaces
+for each to organize files, trace agent changes with `Alt+U`, export jump points to
+`.code-search` tabs for review or prompt context, and switch contexts seamlessly.
 
-Attach a `task/*.md` file (that the Coding Agent manages, with the `/r3bl-task` custom
-command for Claude Code, Gemini CLI, etc.) to each space to track design and
-implementation plans, and have completed tasks automatically archived to `task/done/` when
-they're finished.
+Attach a `task/*.md` file (managed by your `AGENTS.md` coding agent with the `/r3bl-task`
+skill in `.agents/skills/`) to each space to track lean directional plans, and have
+completed tasks automatically archived to `task/done/` when they're finished.
 
 ### Multiple Concurrent Workflows (Same Branch)
 
@@ -393,48 +391,46 @@ Task spaces and Jump Point Navigation pair naturally with Coding Agents:
   collision safety like `auth_feature_2.md`), its temporary jump points are pruned, and
   you pop cleanly back to any parent task on the stack.
 
-### Coding Agent Integration
+### Coding Agent Integration (`AGENTS.md` & `.agents/skills/`)
 
-#### Install Coding Agent Integration
+#### Automatic Workspace Skill Sync
 
-![Install Command](https://raw.githubusercontent.com/r3bl-org/r3bl-vscode-extensions/main/packages/r3bl-task-management/images/install-claude-integration-command.png)
-_Command palette → "R3BL Task Management: Install Coding Agent Integration"_
+`r3bl-task-management` standardizes on `AGENTS.md` and `.agents/skills/` for LLM coding
+agents (such as `agy-cli`). When `r3bl-task-management.autoSyncAgentSkills` is enabled
+(the default), opening any workspace that contains `AGENTS.md`, `.agents/`, `task/`, or
+`.vscode/task-spaces.json` (or creating a Task Space) automatically installs and keeps the
+bundled R3BL skill set (including `/r3bl-task`, `/audit-task`, `/fix-issue`, `/review-pr`,
+`/code-review`, `/caveman`, `/subagent`, and Rust engineering skills) up to date under
+`<workspace>/.agents/skills/`:
 
-![Installation Prompt](https://raw.githubusercontent.com/r3bl-org/r3bl-vscode-extensions/main/packages/r3bl-task-management/images/install-claude-integration-prompt.png)
-_Creates .agent/commands, .gemini/commands, or .claude/commands if needed_
+- **Workspace-scoped only**: Never writes to machine-global folders outside your project.
+- **SHA-256 directory sync**: Automatically installs missing managed skills, updates
+  changed files, and prunes stale files inside managed skill folders while leaving
+  unmanaged repo-local skills untouched.
+- **Searchable provenance marker**: Every extension-managed skill file includes
+  `<!-- R3BL-MANAGED-SKILL: Canonical source in r3bl-vscode-extensions -->` so you can
+  distinguish managed vs. repo-local skills instantly
+  (`rg -l R3BL-MANAGED-SKILL .agents/skills` vs.
+  `rg --files-without-match R3BL-MANAGED-SKILL .agents/skills`).
+- **Dirty-tree protection**: Checks `git status --porcelain` before modifying an existing
+  managed skill folder and skips any skill with uncommitted local edits.
+- **Manual sync & opt-out**: Run `R3BL Task Management: Sync Coding Agent Skills` from the
+  Command Palette anytime, or set `"r3bl-task-management.autoSyncAgentSkills": false` in
+  `.vscode/settings.json` to opt out for a specific workspace.
+- **Review in Git**: Inspect synced updates with `git diff .agents/skills/` before
+  committing.
 
-![Installation Success](https://raw.githubusercontent.com/r3bl-org/r3bl-vscode-extensions/main/packages/r3bl-task-management/images/install-claude-integration-success.png)
-_Installs `/r3bl-task` slash command_
+#### `/r3bl-task` Skill & Spatial Context Synergy
 
-This installs the `/r3bl-task` command for your Coding Agent (Claude Code, Gemini CLI,
-etc.):
-
-- `/r3bl-task create [name]` - Create task file from your todo list
-- `/r3bl-task update [name]` - Update progress
-- `/r3bl-task load [name]` - Resume work on a task
-
-The extension supports the following directories for custom commands (in priority order):
-
-1. `.gemini/commands`
-2. `.claude/commands`
-3. `.agent/commands`
-
-If none of these exist, you'll be prompted to choose which one to create.
-
-**Automatic Updates**
-
-The extension automatically keeps the `/r3bl-task` command up-to-date:
-
-- When the extension is updated with command improvements, your local command file is
-  automatically upgraded
-- Uses SHA256 checksum comparison to detect changes
-- No permission prompt needed (file is expected to be in git for review)
-- You'll see a brief notification: "R3BL Task command updated"
-- Review changes with `git diff .agent/commands/r3bl-task.md` (or your chosen directory)
-  before committing
-- Revert if needed: `git checkout .agent/commands/r3bl-task.md`
-
-This ensures you always have the latest command features without manual intervention.
+- `/r3bl-task create <name>`: Creates a lean directional `task/<name>.md` file
+  (auto-picked up into **Available Task Spaces**).
+- `/r3bl-task load [name]`: Reads `task/<name>.md` alongside its open tabs from
+  `.vscode/task-spaces.json` and your <kbd>Alt</kbd>+<kbd>U</kbd> exploration trail from
+  `.vscode/jump-points.json`.
+- `/r3bl-task update [name]`: Updates progress checkboxes and verified notes.
+- `/r3bl-task done [name]`: Checks `.vscode/task-spaces.json` and prompts for
+  <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd> when linked or stacked so archival to
+  `task/done/`, jump-point pruning, and caller stack popping happen atomically.
 
 #### Create Task Space from Task File
 
@@ -442,7 +438,7 @@ This ensures you always have the latest command features without manual interven
 _Command palette → "Create Task Space from Task File"_
 
 ![Select Task File](https://raw.githubusercontent.com/r3bl-org/r3bl-vscode-extensions/main/packages/r3bl-task-management/images/create-from-file-select.png)
-_Shows all task/_.md files (⚠️ = not linked)\*
+_Shows all task/\*.md files (⚠️ = not linked)_
 
 ![Name Task Space](https://raw.githubusercontent.com/r3bl-org/r3bl-vscode-extensions/main/packages/r3bl-task-management/images/create-from-file-name.png)
 _Pre-fills name from filename_
@@ -450,25 +446,19 @@ _Pre-fills name from filename_
 ![Task Space Created](https://raw.githubusercontent.com/r3bl-org/r3bl-vscode-extensions/main/packages/r3bl-task-management/images/create-from-file-success.png)
 _Ready to use!_
 
-#### Smart Prompting
-
-![Create with Linked File](https://raw.githubusercontent.com/r3bl-org/r3bl-vscode-extensions/main/packages/r3bl-task-management/images/smart-prompt-create-with-file.png)
-_Creating task space with linked file..._
-
-![Integration Prompt](https://raw.githubusercontent.com/r3bl-org/r3bl-vscode-extensions/main/packages/r3bl-task-management/images/smart-prompt-notification.png)
-_...prompts to install Coding Agent integration (with "Don't Ask Again" option)_
-
 ### Power User: Multiple Coding Agent Instances
 
-Run **multiple Coding Agent instances in parallel** (e.g., Claude Code, Gemini CLI in
+Run **multiple LLM coding agent instances in parallel** (e.g., `agy-cli` in separate
 terminal tabs or tmux panes), each working on different tasks, coordinated through one VS
-Code instance:
+Code or Antigravity IDE instance:
 
-1. **Terminal 1**: `claude` → `/r3bl-task create feature_a` → Creates `task/feature_a.md`
-2. **Terminal 2**: `claude` → `/r3bl-task create feature_b` → Creates `task/feature_b.md`
-3. **VS Code**: Auto-picked up in **Available Task Spaces** (`Alt+Shift+T`)
-4. **Switch & Review**: `Alt+Shift+T` to switch between tasks—each keeping its own spatial
-   context (opened tabs and `Alt+U` jump points)!
+1. **Terminal 1**: `agy` → `/r3bl-task create task_feature_a` → Creates
+   `task/task_feature_a.md`
+2. **Terminal 2**: `agy` → `/r3bl-task create task_feature_b` → Creates
+   `task/task_feature_b.md`
+3. **IDE**: Auto-picked up in **Available Task Spaces** (`Alt+Shift+T`)
+4. **Switch & Review**: `Alt+Shift+T` to switch between tasks, each keeping its own
+   spatial context (opened tabs and `Alt+U` jump points)!
 
 True parallel development on the same branch!
 
@@ -550,7 +540,8 @@ recommended workflow for most users.
 - `R3BL Task Management: Close Current Task Space` - Save and close active task space
   (Alt+Shift+C)
 - `R3BL Task Management: Move Current Task to Backlog` - Relegate to task/pending/
-- `R3BL Task Management: Install Coding Agent Integration` - Install /r3bl-task command
+- `R3BL Task Management: Sync Coding Agent Skills` - Sync bundled `.agents/skills/`
+  definitions into the current workspace
 - `R3BL Task Management: Create Task Space from Task File` - Create from existing task
   file
 - `R3BL: Jump to Definition or Pin Line as Jump Point` - Jump to definition and record
@@ -585,6 +576,10 @@ for the command IDs above.
 - `r3bl-task-management.showStatusBar` - Show status bar item (default: `true`)
 - `r3bl-task-management.restoreTabsOnStartup` - Restore tabs from active task space when
   VS Code starts (default: `true`)
+- `r3bl-task-management.autoSyncAgentSkills` - Automatically install and sync bundled R3BL
+  skills into `.agents/skills/` for workspaces with `AGENTS.md`, `.agents/`, `task/`, or
+  `.vscode/task-spaces.json` (default: `true`; set to `false` in `.vscode/settings.json`
+  to opt out)
 
 ### Status Bar
 

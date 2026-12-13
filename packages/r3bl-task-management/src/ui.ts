@@ -4,8 +4,8 @@ import * as vscode from "vscode"
 import * as path from "path"
 import { showStatusBarMessage } from "r3bl-common-code"
 import { TaskSpace } from "./types"
-import { TaskSpaceManager } from "./taskSpaceManager"
-import { promptToInstallCodingAgentIntegration } from "./codingAgentIntegration"
+import { TaskSpaceManager, isExcludedTaskDirFile } from "./taskSpaceManager"
+import { syncCodingAgentSkillsOnTaskCreation } from "./codingAgentIntegration"
 
 interface TaskSpaceQuickPickItem extends vscode.QuickPickItem {
     taskSpace?: TaskSpace
@@ -632,7 +632,9 @@ async function promptTaskSpaceDetails(
                 const mdFiles = files
                     .filter(
                         ([fileName, type]) =>
-                            type === vscode.FileType.File && fileName.endsWith(".md"),
+                            type === vscode.FileType.File &&
+                            fileName.endsWith(".md") &&
+                            !isExcludedTaskDirFile(fileName),
                     )
                     .map(([fileName]) => ({
                         label: fileName,
@@ -684,8 +686,8 @@ async function handleCreateTaskSpace(
             "success",
         )
 
-        if (details.taskFile && context) {
-            await promptToInstallCodingAgentIntegration(context)
+        if (context) {
+            await syncCodingAgentSkillsOnTaskCreation(context)
         }
     } catch (error) {
         showStatusBarMessage(`Failed to create task space: ${error}`, "error")
@@ -712,8 +714,8 @@ async function handlePushNewSubtask(
             "success",
         )
 
-        if (details.taskFile && context) {
-            await promptToInstallCodingAgentIntegration(context)
+        if (context) {
+            await syncCodingAgentSkillsOnTaskCreation(context)
         }
     } catch (error) {
         showStatusBarMessage(`Failed to push subtask: ${error}`, "error")

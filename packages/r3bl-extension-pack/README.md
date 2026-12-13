@@ -13,16 +13,16 @@ configured to work together seamlessly.
 
 These extensions are maintained and published by R3BL.
 
-| Extension                                                                                                                                          | Description                                                                                                     |
-| :------------------------------------------------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------- |
-| **[R3BL Theme](https://github.com/r3bl-org/r3bl-vscode-extensions/tree/main/packages/r3bl-theme)**                                                 | Dark themes (R3BL Theme, R3BL 2026 Theme, R3BL 2027 Theme, and No Italic variants) plus bundled R3BL 2027 Icons |
-| **[R3BL Semantic Configuration](https://github.com/r3bl-org/r3bl-vscode-extensions/tree/main/packages/r3bl-semantic-config)**                      | Enhanced Rust highlighting, auto-folding, structure navigation, and inlay hint toggling                         |
-| **[R3BL Task Management](https://github.com/r3bl-org/r3bl-vscode-extensions/tree/main/packages/r3bl-task-management)**                             | Task space management, Task Stack, Jump Point Navigation, Coding Agent integration, and tab organization        |
-| **[R3BL Fuzzy Search](https://github.com/r3bl-org/r3bl-vscode-extensions/tree/main/packages/r3bl-fuzzy-search)**                                   | Fast fuzzy search and Git Diff Search Editor for reviewing changes                                              |
-| **[R3BL Opened Editors](https://github.com/r3bl-org/r3bl-vscode-extensions/tree/main/packages/r3bl-opened-editors)**                               | Fast opened editors dropdown switcher (`Alt+E`) and vertical sidebar panel navigation                           |
-| **[R3BL Copy Selection Path and Range](https://github.com/r3bl-org/r3bl-vscode-extensions/tree/main/packages/r3bl-copy-selection-path-and-range)** | Copy file paths with line ranges for Coding Agents                                                              |
-| **[R3BL Auto Insert Copyright](https://github.com/r3bl-org/r3bl-vscode-extensions/tree/main/packages/r3bl-auto-insert-copyright)**                 | Automatic copyright header insertion with multiple license templates                                            |
-| **[R3BL Shared](https://github.com/r3bl-org/r3bl-vscode-extensions/tree/main/packages/r3bl-shared)**                                               | Shared services for R3BL extensions (automatically installed)                                                   |
+| Extension                                                                                                                                          | Description                                                                                                      |
+| :------------------------------------------------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------- |
+| **[R3BL Theme](https://github.com/r3bl-org/r3bl-vscode-extensions/tree/main/packages/r3bl-theme)**                                                 | Dark themes (R3BL Theme, R3BL 2026 Theme, R3BL 2027 Theme, and No Italic variants) plus bundled R3BL 2027 Icons  |
+| **[R3BL Semantic Configuration](https://github.com/r3bl-org/r3bl-vscode-extensions/tree/main/packages/r3bl-semantic-config)**                      | Enhanced Rust highlighting, auto-folding, structure navigation, and inlay hint toggling                          |
+| **[R3BL Task Management](https://github.com/r3bl-org/r3bl-vscode-extensions/tree/main/packages/r3bl-task-management)**                             | Task space management, Task Stack, Jump Point Navigation, automatic `.agents/skills/` sync, and tab organization |
+| **[R3BL Fuzzy Search](https://github.com/r3bl-org/r3bl-vscode-extensions/tree/main/packages/r3bl-fuzzy-search)**                                   | Fast fuzzy search and Git Diff Search Editor for reviewing changes                                               |
+| **[R3BL Opened Editors](https://github.com/r3bl-org/r3bl-vscode-extensions/tree/main/packages/r3bl-opened-editors)**                               | Fast opened editors dropdown switcher (`Alt+E`) and vertical sidebar panel navigation                            |
+| **[R3BL Copy Selection Path and Range](https://github.com/r3bl-org/r3bl-vscode-extensions/tree/main/packages/r3bl-copy-selection-path-and-range)** | Copy file paths with line ranges for Coding Agents                                                               |
+| **[R3BL Auto Insert Copyright](https://github.com/r3bl-org/r3bl-vscode-extensions/tree/main/packages/r3bl-auto-insert-copyright)**                 | Automatic copyright header insertion with multiple license templates                                             |
+| **[R3BL Shared](https://github.com/r3bl-org/r3bl-vscode-extensions/tree/main/packages/r3bl-shared)**                                               | Shared services for R3BL extensions (automatically installed)                                                    |
 
 ### Third-Party Dependencies
 
@@ -46,8 +46,9 @@ These extensions are required for full functionality and are automatically insta
 - **Task Space & Spatial Context Management**: Organize multiple tasks on one branch while
   preserving each task's **spatial context**—saving/restoring opened tabs, tracking
   per-task Jump Point Navigation (`Alt+U` / `Alt+Shift+U`) across IDEs via
-  `.vscode/jump-points.json`, managing detours on an explicit Task Stack, and integrating
-  with Coding Agents via a custom slash command.
+  `.vscode/jump-points.json`, managing detours on an explicit Task Stack, and
+  automatically syncing bundled `.agents/skills/` (including `/r3bl-task`) for `AGENTS.md`
+  LLM coding agents.
 - **High-Efficiency Code Review**: Use the Git Diff Search Editor to review uncommitted
   changes or recent commits in a single, searchable tab—perfect for AI-generated diffs.
 - **Fast Fuzzy Search**: Lightning-fast file content search powered by `rg` and `fzf` with
@@ -174,16 +175,16 @@ Enhanced defaults for the R3BL Semantic Configuration.
 
 ### AI-Assisted Development
 
-Optimized for working with Coding Agents (Claude Code, Gemini CLI, Cursor, etc.):
+Optimized for working with `AGENTS.md` and LLM coding agents (such as `agy-cli`):
 
 - **Context Gathering**: Use `Alt+O` to quickly grab correctly formatted file references
   in standard compiler syntax (`path:10-20` or `path:10`) for your prompts.
 - **Change Review**: Use `Ctrl+Shift+G` (Git Diff Search Editor) to review large numbers
   of changes Coding Agents make in a single turn. It's the most efficient way to be
   thorough without leaving your IDE.
-- **Task Integration**: Use Task Management with the `/r3bl-task` custom command for AI
-  Coding Agents (Claude Code, Gemini CLI, etc.) to coordinate implementation plans in
-  `task/*.md` files.
+- **Task Integration**: Use Task Management with the `.agents/skills/` bundle and
+  `/r3bl-task` skill for `AGENTS.md` LLM coding agents (such as `agy-cli`) to coordinate
+  lean directional plans in `task/*.md` files.
 
 ### High-Performance Rust Coding
 

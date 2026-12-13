@@ -28,7 +28,7 @@ src/
 ├── types.ts              # TypeScript interfaces
 ├── ui.ts                 # QuickPick dialogs, status bar updates
 ├── jumpPointNavigator.ts # Per-task Jump Point Navigation & .vscode/jump-points.json sync
-└── codingAgentIntegration.ts  # /r3bl-task slash command installation
+└── codingAgentIntegration.ts  # Workspace .agents/skills/ SHA-256 sync
 ```
 
 ## Data Storage Architecture
@@ -95,7 +95,7 @@ committed to git)
    ├── Set lastSavedChecksum
    └── Load activeTaskSpaceId from workspaceState
    │
-3. checkAndUpgradeClaudeCommand()
+3. autoSyncCodingAgentSkills()
    │
 4. Restore tabs if restoreTabsOnStartup enabled
    └── switchToTaskSpaceFromFileWatcher(activeId)

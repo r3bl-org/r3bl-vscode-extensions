@@ -4,8 +4,8 @@
 [![VS Marketplace](https://img.shields.io/badge/VS%20Marketplace-blue?logo=visual-studio-code)](https://marketplace.visualstudio.com/items?itemName=R3BL.r3bl-copy-selection-path-and-range)
 
 Quickly copy file paths with selected line ranges in standard compiler syntax (`path:line`
-or `path:start-end`). Perfect for sharing code references with AI coding agents (Claude
-Code, Gemini CLI, etc.), in prompts, documentation, or team communication.
+or `path:start-end`). Perfect for sharing code references with LLM coding agents (such as
+`agy-cli`), in prompts, documentation, or team communication.
 
 ## Features
 

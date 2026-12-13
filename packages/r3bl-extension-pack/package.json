@@ -2,7 +2,7 @@
     "name": "r3bl-extension-pack",
     "displayName": "R3BL Development Pack",
     "description": "Complete R3BL development experience with theme, semantic highlighting, and task management",
-    "version": "1.6.8",
+    "version": "1.6.9",
     "publisher": "R3BL",
     "engines": {
         "vscode": "^1.60.0"
@@ -15,7 +15,10 @@
         "Themes"
     ],
     "keywords": [
-        "claude code",
+        "agents.md",
+        "agent skills",
+        "antigravity",
+        "agy-cli",
         "clipboard",
         "code review",
         "coding agent",
@@ -28,9 +31,9 @@
         "fzf",
         "fuzzy",
         "fuzzy finder",
-        "gemini cli",
         "git diff",
         "git history",
+        "llm coding agent",
         "productivity",
         "programming theme",
         "r3bl",

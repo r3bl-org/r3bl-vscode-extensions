@@ -132,6 +132,14 @@ export interface PopOrResumeResult {
     readonly returnedTo?: TaskSpace
 }
 
+/** Non-task documentation files inside `task/` that must never become Task Spaces. */
+export const EXCLUDED_TASK_DIR_FILES: readonly string[] = ["AGENTS.md", "README.md"]
+
+/** Returns true when a file path or filename inside `task/` is excluded from Task Spaces. */
+export function isExcludedTaskDirFile(filePathOrName: string): boolean {
+    return EXCLUDED_TASK_DIR_FILES.includes(path.basename(filePathOrName))
+}
+
 export class TaskSpaceManager {
     private storage: Storage
     private data: TaskSpaceStorage
@@ -812,6 +820,9 @@ export class TaskSpaceManager {
      * Handle auto-pickup when a new .md file is created in task/
      */
     async handleFileCreate(taskFile: string): Promise<void> {
+        // Skip excluded documentation files (e.g., task/AGENTS.md, task/README.md)
+        if (isExcludedTaskDirFile(taskFile)) return
+
         // Skip if already linked
         if (this.hasLinkedTaskSpace(taskFile)) return
 
@@ -1013,9 +1024,6 @@ export class TaskSpaceManager {
 
         const taskFiles: string[] = []
 
-        // Files to exclude from task file list
-        const excludeFiles = ["CLAUDE.md", "README.md", "AGENTS.md", "GEMINI.md"]
-
         try {
             const taskDir = vscode.Uri.joinPath(workspaceFolder.uri, "task")
 
@@ -1033,7 +1041,7 @@ export class TaskSpaceManager {
                 if (
                     type === vscode.FileType.File &&
                     name.endsWith(".md") &&
-                    !excludeFiles.includes(name)
+                    !isExcludedTaskDirFile(name)
                 ) {
                     taskFiles.push(`task/${name}`)
                 }
@@ -1048,7 +1056,7 @@ export class TaskSpaceManager {
                     if (
                         type === vscode.FileType.File &&
                         name.endsWith(".md") &&
-                        !excludeFiles.includes(name)
+                        !isExcludedTaskDirFile(name)
                     ) {
                         taskFiles.push(`task/pending/${name}`)
                     }

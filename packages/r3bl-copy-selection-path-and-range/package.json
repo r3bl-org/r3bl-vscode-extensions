@@ -8,9 +8,10 @@
         "selection",
         "path",
         "range",
-        "claude",
-        "claude code",
-        "gemini cli",
+        "agents.md",
+        "antigravity",
+        "agy-cli",
+        "llm coding agent",
         "coding agent",
         "file reference",
         "line numbers",
@@ -28,7 +29,7 @@
     },
     "publisher": "R3BL",
     "preview": false,
-    "version": "1.5.0",
+    "version": "1.5.1",
     "engines": {
         "vscode": "^1.95.0"
     },

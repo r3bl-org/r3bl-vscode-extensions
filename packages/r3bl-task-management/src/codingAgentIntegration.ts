@@ -1,289 +1,441 @@
-// Copyright (c) 2024-2025 R3BL LLC. Licensed under MIT License.
+// Copyright (c) 2024-2026 R3BL LLC. Licensed under MIT License.
 
+import { execFile } from "child_process"
 import * as crypto from "crypto"
 import * as fs from "fs"
 import * as path from "path"
+import { promisify } from "util"
 import { showStatusBarMessage } from "r3bl-common-code"
 import * as vscode from "vscode"
 
-const AGENT_COMMANDS_DIRS = [".agent/commands", ".gemini/commands", ".claude/commands"]
-const COMMAND_FILE_NAME = "r3bl-task.md"
+const execFileAsync = promisify(execFile)
 
-/**
- * Finds all existing agent commands directories from the supported list.
- */
-function findAllExistingAgentCommandsDirs(): string[] {
-    const workspaceRoot = getWorkspaceRoot()
-    if (!workspaceRoot) {
-        return []
-    }
+export const AGENT_SKILLS_REL_DIR = ".agents/skills"
+export const LEGACY_COMMAND_REL_PATH = ".agent/commands/r3bl-task.md"
+export const AUTO_SYNC_SETTING_KEY = "autoSyncAgentSkills"
 
-    return AGENT_COMMANDS_DIRS.filter((dir) => {
-        const fullPath = path.join(workspaceRoot, dir)
-        return fs.existsSync(fullPath)
-    })
+const WORKSPACE_TRIGGER_MARKERS: readonly string[] = [
+    "AGENTS.md",
+    ".agents",
+    "task",
+    path.join(".vscode", "task-spaces.json"),
+]
+
+const GIT_STATUS_TIMEOUT_MS = 3000
+
+export interface SyncSkillsResult {
+    installed: string[]
+    updated: string[]
+    unchanged: string[]
+    skippedDirty: string[]
+    legacyCommandRemoved: boolean
+}
+
+export interface SyncSkillsOptions {
+    workspaceRoot: string
+    templatesRoot: string
+    isPathDirty?: (relPosixPath: string) => Promise<boolean>
 }
 
 /**
- * Checks if the Coding Agent integration is installed (r3bl-task.md exists in any of the supported directories)
+ * Returns true if the workspace contains any indicator that it uses AGENTS.md,
+ * .agents/, task/, or R3BL Task Spaces.
  */
-export function isCodingAgentIntegrationInstalled(): boolean {
-    const workspaceRoot = getWorkspaceRoot()
-    if (!workspaceRoot) {
-        return false
-    }
-
-    const existingDirs = findAllExistingAgentCommandsDirs()
-    if (existingDirs.length === 0) {
-        return false
-    }
-
-    // Check if the command file exists in any of the existing directories
-    return existingDirs.some((dir) => {
-        const commandFilePath = path.join(workspaceRoot, dir, COMMAND_FILE_NAME)
-        return fs.existsSync(commandFilePath)
-    })
+export function shouldAutoSyncWorkspace(workspaceRoot: string): boolean {
+    return WORKSPACE_TRIGGER_MARKERS.some((marker) =>
+        fs.existsSync(path.join(workspaceRoot, marker)),
+    )
 }
 
 /**
- * Installs the Coding Agent integration by copying the template to the selected/existing directory
+ * Checks whether a relative path inside the workspace has uncommitted git changes.
+ * Returns false if git is unavailable or the workspace is not a git repository.
  */
-export async function installCodingAgentIntegration(
-    context: vscode.ExtensionContext,
+export async function isGitPathDirty(
+    workspaceRoot: string,
+    relPosixPath: string,
 ): Promise<boolean> {
-    const workspaceRoot = getWorkspaceRoot()
-    if (!workspaceRoot) {
-        showStatusBarMessage("Cannot install: No workspace folder open", "error")
+    try {
+        const { stdout } = await execFileAsync(
+            "git",
+            ["status", "--porcelain", "--", relPosixPath],
+            {
+                cwd: workspaceRoot,
+                timeout: GIT_STATUS_TIMEOUT_MS,
+            },
+        )
+        return stdout.trim().length > 0
+    } catch {
+        return false
+    }
+}
+
+/**
+ * Computes the SHA-256 hex digest of a buffer.
+ */
+function sha256(content: Buffer): string {
+    return crypto.createHash("sha256").update(content).digest("hex")
+}
+
+/**
+ * Recursively collects all regular files under `dirPath`, keyed by POSIX relative path.
+ */
+function collectRelativeFiles(
+    dirPath: string,
+    baseDir: string = dirPath,
+): Map<string, string> {
+    const result = new Map<string, string>()
+    if (!fs.existsSync(dirPath)) {
+        return result
+    }
+
+    const entries = fs.readdirSync(dirPath, { withFileTypes: true })
+    for (const entry of entries) {
+        const fullPath = path.join(dirPath, entry.name)
+        if (entry.isDirectory()) {
+            const nested = collectRelativeFiles(fullPath, baseDir)
+            for (const [relKey, absPath] of nested.entries()) {
+                result.set(relKey, absPath)
+            }
+        } else if (entry.isFile()) {
+            const relPosix = path.relative(baseDir, fullPath).split(path.sep).join("/")
+            result.set(relPosix, fullPath)
+        }
+    }
+
+    return result
+}
+
+/**
+ * Returns true if two directory file trees have identical relative file paths and SHA-256 hashes.
+ */
+function directoriesMatch(
+    templateFiles: Map<string, string>,
+    installedFiles: Map<string, string>,
+): boolean {
+    if (templateFiles.size !== installedFiles.size) {
         return false
     }
 
-    try {
-        // Get template path from extension
-        const templatePath = path.join(
-            context.extensionPath,
-            "templates",
-            "r3bl-task-command.md",
-        )
-
-        if (!fs.existsSync(templatePath)) {
-            showStatusBarMessage("Cannot install: Template file not found", "error")
+    for (const [relKey, templatePath] of templateFiles.entries()) {
+        const installedPath = installedFiles.get(relKey)
+        if (!installedPath) {
             return false
         }
+        const templateHash = sha256(fs.readFileSync(templatePath))
+        const installedHash = sha256(fs.readFileSync(installedPath))
+        if (templateHash !== installedHash) {
+            return false
+        }
+    }
 
-        const existingDirs = findAllExistingAgentCommandsDirs()
-        let targetDir: string | undefined
+    return true
+}
 
-        if (existingDirs.length === 1) {
-            // No ambiguity: exactly one exists
-            targetDir = existingDirs[0]
-        } else {
-            // Ambiguity: either none exist or multiple exist
-            const options: vscode.QuickPickItem[] =
-                existingDirs.length > 1
-                    ? existingDirs.map((dir) => ({
-                          label: dir,
-                          description: "Existing Coding Agent directory",
-                      }))
-                    : [
-                          {
-                              label: ".agent/commands",
-                              description:
-                                  "Standard Coding Agent directory (recommended)",
-                          },
-                          {
-                              label: ".gemini/commands",
-                              description: "Gemini CLI specific directory",
-                          },
-                          {
-                              label: ".claude/commands",
-                              description: "Claude Code specific directory",
-                          },
-                      ]
+/**
+ * Removes empty subdirectories recursively under `dirPath` (not removing `dirPath` itself).
+ */
+function pruneEmptySubdirectories(dirPath: string): void {
+    if (!fs.existsSync(dirPath)) {
+        return
+    }
 
-            const selected = await vscode.window.showQuickPick(options, {
-                title:
-                    existingDirs.length > 1
-                        ? "Multiple Coding Agent Directories Found"
-                        : "Choose Coding Agent Directory",
-                placeHolder:
-                    existingDirs.length > 1
-                        ? "Select which directory to update"
-                        : "Select the directory to install the /r3bl-task command",
-            })
-
-            if (!selected) {
-                return false
+    for (const entry of fs.readdirSync(dirPath, { withFileTypes: true })) {
+        if (entry.isDirectory()) {
+            const childDir = path.join(dirPath, entry.name)
+            pruneEmptySubdirectories(childDir)
+            if (fs.readdirSync(childDir).length === 0) {
+                fs.rmdirSync(childDir)
             }
-
-            targetDir = selected.label
         }
+    }
+}
 
-        // Create directory if it doesn't exist
-        const fullTargetDir = path.join(workspaceRoot, targetDir)
-        if (!fs.existsSync(fullTargetDir)) {
-            fs.mkdirSync(fullTargetDir, { recursive: true })
+/**
+ * Copies all files from `templateFiles` into `targetSkillDir` and removes stale files
+ * inside `targetSkillDir` that are no longer present in `templateFiles`.
+ */
+function mirrorSkillDirectory(
+    templateFiles: Map<string, string>,
+    installedFiles: Map<string, string>,
+    targetSkillDir: string,
+): void {
+    fs.mkdirSync(targetSkillDir, { recursive: true })
 
-            // Show info message about directory creation (don't await so it's not blocking)
-            const learnMore = "Learn More"
-            let message = `Created ${targetDir} directory for Coding Agent custom commands`
-            let url =
-                "https://github.com/r3bl-org/r3bl-open-source/tree/main/r3bl-vscode-extensions"
-
-            if (targetDir.includes(".claude")) {
-                url = "https://code.claude.com/docs/en/slash-commands"
-            } else if (targetDir.includes(".gemini")) {
-                url = "https://github.com/google/gemini-cli"
-            }
-
-            vscode.window.showInformationMessage(message, learnMore).then((result) => {
-                if (result === learnMore) {
-                    vscode.env.openExternal(vscode.Uri.parse(url))
-                }
-            })
+    for (const [relKey, templatePath] of templateFiles.entries()) {
+        const destPath = path.join(targetSkillDir, ...relKey.split("/"))
+        fs.mkdirSync(path.dirname(destPath), { recursive: true })
+        const content = fs.readFileSync(templatePath)
+        if (
+            !fs.existsSync(destPath) ||
+            sha256(fs.readFileSync(destPath)) !== sha256(content)
+        ) {
+            fs.writeFileSync(destPath, content)
         }
+    }
 
-        // Copy template to targetDir/r3bl-task.md
-        const targetPath = path.join(fullTargetDir, COMMAND_FILE_NAME)
-        fs.copyFileSync(templatePath, targetPath)
-
-        // Show success message
-        const openFile = "Open Command File"
-        const result = await vscode.window.showInformationMessage(
-            `Coding Agent integration installed! Use /r3bl-task in your Coding Agent to manage task files.`,
-            openFile,
-        )
-
-        if (result === openFile) {
-            const doc = await vscode.workspace.openTextDocument(targetPath)
-            await vscode.window.showTextDocument(doc)
+    for (const [relKey, installedPath] of installedFiles.entries()) {
+        if (!templateFiles.has(relKey) && fs.existsSync(installedPath)) {
+            fs.unlinkSync(installedPath)
         }
+    }
 
-        return true
-    } catch (error) {
-        vscode.window.showErrorMessage(
-            `Failed to install Coding Agent integration: ${error}`,
-        )
+    pruneEmptySubdirectories(targetSkillDir)
+}
+
+/**
+ * Removes legacy `.agent/commands/r3bl-task.md` if present and clean in git,
+ * pruning empty `.agent/commands` and `.agent` directories afterward.
+ */
+async function cleanupLegacyCommandIfClean(
+    workspaceRoot: string,
+    checkDirty: (relPosixPath: string) => Promise<boolean>,
+): Promise<boolean> {
+    const legacyPath = path.join(workspaceRoot, ".agent", "commands", "r3bl-task.md")
+    if (!fs.existsSync(legacyPath)) {
         return false
     }
+
+    if (await checkDirty(LEGACY_COMMAND_REL_PATH)) {
+        return false
+    }
+
+    fs.unlinkSync(legacyPath)
+
+    const legacyCommandsDir = path.join(workspaceRoot, ".agent", "commands")
+    if (
+        fs.existsSync(legacyCommandsDir) &&
+        fs.readdirSync(legacyCommandsDir).length === 0
+    ) {
+        fs.rmdirSync(legacyCommandsDir)
+    }
+
+    const legacyAgentDir = path.join(workspaceRoot, ".agent")
+    if (fs.existsSync(legacyAgentDir) && fs.readdirSync(legacyAgentDir).length === 0) {
+        fs.rmdirSync(legacyAgentDir)
+    }
+
+    return true
 }
 
 /**
- * Prompts the user to install Coding Agent integration (non-intrusive)
+ * Syncs all managed skill directories from `templatesRoot` into `<workspaceRoot>/.agents/skills/`.
+ * Unmanaged repo-local skill directories are left untouched. Existing managed skills with
+ * uncommitted git edits are skipped to prevent clobbering local work in progress.
  */
-export async function promptToInstallCodingAgentIntegration(
-    context: vscode.ExtensionContext,
-): Promise<void> {
-    // Check if already installed
-    if (isCodingAgentIntegrationInstalled()) {
-        return
+export async function syncManagedSkillsToWorkspace(
+    options: SyncSkillsOptions,
+): Promise<SyncSkillsResult> {
+    const { workspaceRoot, templatesRoot } = options
+    const checkDirty =
+        options.isPathDirty ??
+        ((relPosixPath: string) => isGitPathDirty(workspaceRoot, relPosixPath))
+
+    const result: SyncSkillsResult = {
+        installed: [],
+        updated: [],
+        unchanged: [],
+        skippedDirty: [],
+        legacyCommandRemoved: false,
     }
 
-    // Check if user has dismissed this prompt before
-    const dismissedKey = "r3bl-task-management.codingAgentPromptDismissed"
-    const dismissed = context.globalState.get<boolean>(dismissedKey, false)
-    if (dismissed) {
-        return
+    if (!fs.existsSync(templatesRoot)) {
+        return result
     }
 
-    // Show prompt
-    const install = "Install"
-    const notNow = "Not Now"
-    const dontAskAgain = "Don't Ask Again"
+    const skillsTargetRoot = path.join(workspaceRoot, ".agents", "skills")
+    const templateSkillEntries = fs
+        .readdirSync(templatesRoot, { withFileTypes: true })
+        .filter((entry) => entry.isDirectory())
+        .sort((a, b) => a.name.localeCompare(b.name))
 
-    const result = await vscode.window.showInformationMessage(
-        "Enable Coding Agent integration? Install /r3bl-task command to manage task files from Coding Agents.",
-        install,
-        notNow,
-        dontAskAgain,
-    )
+    for (const entry of templateSkillEntries) {
+        const skillName = entry.name
+        const templateSkillDir = path.join(templatesRoot, skillName)
+        const targetSkillDir = path.join(skillsTargetRoot, skillName)
+        const templateFiles = collectRelativeFiles(templateSkillDir)
 
-    if (result === install) {
-        await installCodingAgentIntegration(context)
-    } else if (result === dontAskAgain) {
-        await context.globalState.update(dismissedKey, true)
-    }
-}
-
-/**
- * Calculates SHA256 checksum of a file
- */
-function getFileSHA256(filePath: string): string | undefined {
-    try {
-        const content = fs.readFileSync(filePath)
-        return crypto.createHash("sha256").update(content).digest("hex")
-    } catch (error) {
-        return undefined
-    }
-}
-
-/**
- * Checks if the installed command needs upgrade and automatically upgrades it
- * Uses SHA256 checksum comparison to detect changes
- * Called on extension activation
- * Upgrades the command in ALL existing directories found
- */
-export async function checkAndUpgradeCodingAgentCommand(
-    context: vscode.ExtensionContext,
-): Promise<void> {
-    const workspaceRoot = getWorkspaceRoot()
-    if (!workspaceRoot) {
-        return
-    }
-
-    const existingDirs = findAllExistingAgentCommandsDirs()
-    if (existingDirs.length === 0) {
-        return
-    }
-
-    try {
-        // Get template path
-        const templatePath = path.join(
-            context.extensionPath,
-            "templates",
-            "r3bl-task-command.md",
-        )
-
-        if (!fs.existsSync(templatePath)) {
-            return
+        if (templateFiles.size === 0) {
+            continue
         }
 
-        const templateSHA = getFileSHA256(templatePath)
-        if (!templateSHA) {
-            return
+        const existedBefore = fs.existsSync(targetSkillDir)
+        const installedFiles = existedBefore
+            ? collectRelativeFiles(targetSkillDir)
+            : new Map<string, string>()
+
+        if (existedBefore && directoriesMatch(templateFiles, installedFiles)) {
+            result.unchanged.push(skillName)
+            continue
         }
 
-        let upgradedAny = false
-
-        for (const dir of existingDirs) {
-            const installedPath = path.join(workspaceRoot, dir, COMMAND_FILE_NAME)
-            if (!fs.existsSync(installedPath)) {
+        if (existedBefore) {
+            const relSkillPath = `${AGENT_SKILLS_REL_DIR}/${skillName}`
+            if (await checkDirty(relSkillPath)) {
+                result.skippedDirty.push(skillName)
                 continue
             }
-
-            const installedSHA = getFileSHA256(installedPath)
-            if (installedSHA && templateSHA !== installedSHA) {
-                fs.copyFileSync(templatePath, installedPath)
-                upgradedAny = true
-            }
         }
 
-        if (upgradedAny) {
-            // Show FYI notification
-            showStatusBarMessage("R3BL Task command updated", "success")
+        mirrorSkillDirectory(templateFiles, installedFiles, targetSkillDir)
+
+        if (existedBefore) {
+            result.updated.push(skillName)
+        } else {
+            result.installed.push(skillName)
         }
-    } catch (error) {
-        // Silent fail - don't bother user with upgrade errors
-        console.error("Failed to upgrade Coding Agent command:", error)
     }
+
+    result.legacyCommandRemoved = await cleanupLegacyCommandIfClean(
+        workspaceRoot,
+        checkDirty,
+    )
+
+    return result
 }
 
-/**
- * Gets the workspace root path
- */
+function isAutoSyncEnabled(): boolean {
+    const config = vscode.workspace.getConfiguration("r3bl-task-management")
+    return config.get<boolean>(AUTO_SYNC_SETTING_KEY, true)
+}
+
 function getWorkspaceRoot(): string | undefined {
     const workspaceFolders = vscode.workspace.workspaceFolders
     if (!workspaceFolders || workspaceFolders.length === 0) {
         return undefined
     }
     return workspaceFolders[0].uri.fsPath
+}
+
+function getTemplatesRoot(context: vscode.ExtensionContext): string {
+    return path.join(context.extensionPath, "templates", "skills")
+}
+
+function reportSyncFeedback(result: SyncSkillsResult, isManual: boolean): void {
+    const changedCount = result.installed.length + result.updated.length
+
+    if (result.skippedDirty.length > 0) {
+        const skippedList = result.skippedDirty.slice(0, 3).join(", ")
+        const suffix =
+            result.skippedDirty.length > 3
+                ? ` (+${result.skippedDirty.length - 3} more)`
+                : ""
+        const syncedPrefix = changedCount > 0 ? `Synced ${changedCount}; ` : ""
+        showStatusBarMessage(
+            `${syncedPrefix}skipped dirty skills: ${skippedList}${suffix}`,
+            "warning",
+        )
+        return
+    }
+
+    if (changedCount > 0 || result.legacyCommandRemoved) {
+        const label = changedCount === 1 ? "skill" : "skills"
+        const message =
+            changedCount > 0
+                ? `Synced ${changedCount} R3BL agent ${label}`
+                : "Migrated legacy R3BL task command"
+        showStatusBarMessage(message, "success")
+        return
+    }
+
+    if (isManual) {
+        showStatusBarMessage(
+            `All ${result.unchanged.length} R3BL agent skills are up to date`,
+            "info",
+        )
+    }
+}
+
+/**
+ * Automatic workspace-scoped skill sync called on extension activation.
+ * Runs only when `autoSyncAgentSkills` is enabled (default true) and the workspace
+ * has AGENTS.md, .agents/, task/, or .vscode/task-spaces.json.
+ */
+export async function autoSyncCodingAgentSkills(
+    context: vscode.ExtensionContext,
+): Promise<SyncSkillsResult | undefined> {
+    if (!isAutoSyncEnabled()) {
+        return undefined
+    }
+
+    const workspaceRoot = getWorkspaceRoot()
+    if (!workspaceRoot || !shouldAutoSyncWorkspace(workspaceRoot)) {
+        return undefined
+    }
+
+    try {
+        const result = await syncManagedSkillsToWorkspace({
+            workspaceRoot,
+            templatesRoot: getTemplatesRoot(context),
+        })
+        reportSyncFeedback(result, false)
+        return result
+    } catch (error) {
+        console.error("Failed to auto-sync coding agent skills:", error)
+        return undefined
+    }
+}
+
+/**
+ * Triggered when a user creates a new Task Space or pushes a new subtask.
+ * Respects `autoSyncAgentSkills` opt-out without requiring pre-existing trigger markers.
+ */
+export async function syncCodingAgentSkillsOnTaskCreation(
+    context: vscode.ExtensionContext,
+): Promise<SyncSkillsResult | undefined> {
+    if (!isAutoSyncEnabled()) {
+        return undefined
+    }
+
+    const workspaceRoot = getWorkspaceRoot()
+    if (!workspaceRoot) {
+        return undefined
+    }
+
+    try {
+        const result = await syncManagedSkillsToWorkspace({
+            workspaceRoot,
+            templatesRoot: getTemplatesRoot(context),
+        })
+        reportSyncFeedback(result, false)
+        return result
+    } catch (error) {
+        console.error("Failed to sync coding agent skills on task creation:", error)
+        return undefined
+    }
+}
+
+/**
+ * Explicit Command Palette action to sync bundled R3BL skills into `.agents/skills/`.
+ * Runs regardless of `autoSyncAgentSkills` setting or trigger markers.
+ */
+export async function syncCodingAgentSkillsManual(
+    context: vscode.ExtensionContext,
+): Promise<boolean> {
+    const workspaceRoot = getWorkspaceRoot()
+    if (!workspaceRoot) {
+        showStatusBarMessage("Cannot sync skills: No workspace folder open", "error")
+        return false
+    }
+
+    const templatesRoot = getTemplatesRoot(context)
+    if (!fs.existsSync(templatesRoot)) {
+        showStatusBarMessage(
+            "Cannot sync skills: Bundled skill templates not found",
+            "error",
+        )
+        return false
+    }
+
+    try {
+        const result = await syncManagedSkillsToWorkspace({
+            workspaceRoot,
+            templatesRoot,
+        })
+        reportSyncFeedback(result, true)
+        return true
+    } catch (error) {
+        vscode.window.showErrorMessage(`Failed to sync coding agent skills: ${error}`)
+        return false
+    }
 }

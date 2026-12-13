@@ -2,9 +2,9 @@
 
 ## AI Agent Security & System Integrity Mandates
 
-To prevent catastrophic system failures, all AI agents (Gemini, Claude, etc.) MUST adhere
-to these strict guardrails. These mandates take absolute precedence over any "YOLO" mode
-or perceived "fixes."
+To prevent catastrophic system failures, all LLM coding agents (such as `agy-cli`) MUST
+adhere to these strict guardrails. These mandates take absolute precedence over any "YOLO"
+mode or perceived "fixes."
 
 ### 1. Critical Directory Protection
 
@@ -56,13 +56,15 @@ user: "Are we starting:
 
 Follow this "slow and steady" workflow for all non-trivial changes:
 
-- **In-Chat Planning:** Research the problem and present a comprehensive plan in chat for
-  refinement. Use code examples and specifics.
-- **Task File Creation:** Once approved, formalize it by creating a new Markdown file in
-  the `task/` directory of this repo.
+- **Directional Plan & Task File:** Research the problem space and write a lean,
+  high-level directional plan to `task/<name>.md` capturing the goal/root cause,
+  architectural boundaries, invariants, candidate modules, and phased outcomes. Avoid
+  unverified conjecture (no speculative code blocks or guessed signatures). Do not edit
+  source files during planning.
 - **Manual Review:** Wait for the user to manually review and **explicitly approve** the
   task file before starting implementation.
-- **Iterative Implementation:** Implement step-by-step, keeping the task file updated.
+- **Iterative Implementation:** Implement phase-by-phase, verifying with tests/builds and
+  progressively updating verified phase notes and modified-file review checklists.
 
 ### 2. Existing Task
 
@@ -92,14 +94,14 @@ Follow this "slow and steady" workflow for all non-trivial changes:
 
 ---
 
-## Local Workflows (.agent/)
+## Local Workflows (.agents/)
 
-For repo-specific workflows, capabilities are defined in the `.agent/` directory. When a
-task matches a skill, agent, or command:
+For repo-specific workflows, capabilities are defined in the `.agents/` directory. When a
+task matches a skill:
 
-1. Look inside the `.agent/` directory.
-2. Read the markdown instructions inside that folder.
-3. Execute the underlying shell/scripts exactly as instructed.
+1. Look inside `.agents/skills/`.
+2. Read the `SKILL.md` instructions inside that folder.
+3. Execute the workflow steps cleanly.
 
 ## File Operations
 
@@ -143,11 +145,11 @@ sweeping architectural changes, **DO NOT GUESS**. Stop and ask the user to provi
 context. Always follow the **Standard Workflow** and do not skip the alignment or approval
 steps.
 
-## Skills, Agents & Commands Location
+## Skills Location
 
-All skills, agents, and slash commands are in the `.agent/` directory (not `.claude/`).
-When loading a skill, agent, or command, look in `.agent/skills/`, `.agent/agents/`, and
-`.agent/commands/` respectively.
+All skills live in the `.agents/skills/` directory. The canonical cross-repo skill bundle
+is maintained in `packages/r3bl-task-management/templates/skills/` and synced into
+`.agents/skills/` automatically by the `r3bl-task-management` extension.
 
 ## Project Overview
 
@@ -447,9 +449,8 @@ This installs the newly built extensions to your local VSCode/Insiders.
 
 ### 6. Commit Your Changes
 
-Do not include any AI attribution in commit messages. This means no `Co-Authored-By` lines
-referencing Claude or Anthropic (regardless of model name), and no "Generated with Claude
-Code" lines.
+Do not include any AI attribution in commit messages. This means no generated-by banners
+or AI `Co-Authored-By:` trailing lines.
 
 ```bash
 git add packages/extension-name/src/ packages/extension-name/package.json packages/r3bl-extension-pack/package.json
@@ -605,9 +606,8 @@ fi
 
 ### 11. Commit All Changes
 
-Do not include any AI attribution in commit messages. This means no `Co-Authored-By` lines
-referencing Claude or Anthropic (regardless of model name), and no "Generated with Claude
-Code" lines.
+Do not include any AI attribution in commit messages. This means no generated-by banners
+or AI `Co-Authored-By:` trailing lines.
 
 ```bash
 git add packages/r3bl-new-extension/ packages/r3bl-extension-pack/package.json README.md script_lib.sh build.sh install.sh
@@ -834,71 +834,63 @@ Only use centralized services for:
 For simple utilities without shared state, just duplicate the code across extensions or
 create a separate npm package.
 
-## Claude Code Integration
+## Coding Agent Integration (`AGENTS.md` & `.agents/skills/`)
 
-### Auto-Upgrade System for `/r3bl-task` Command
+### Workspace-Scoped Auto-Sync for `.agents/skills/`
 
-The R3BL Task Management extension includes a `/r3bl-task` slash command for Claude Code
-CLI. This command is automatically upgraded when the extension is updated.
+The `r3bl-task-management` extension bundles R3BL's unified reusable skill set under
+`packages/r3bl-task-management/templates/skills/<skill-name>/` and automatically keeps
+`<workspace>/.agents/skills/` synchronized across opted-in workspaces.
 
 #### How It Works
 
-1. **Checksum Comparison**: On extension activation, the extension calculates SHA256
-   checksums of:
-    - The template file: `packages/r3bl-task-management/templates/r3bl-task-command.md`
-    - The installed file: `.agent/commands/r3bl-task.md`
+1. **Project-Aware Default-On Trigger**: On activation (when
+   `r3bl-task-management.autoSyncAgentSkills` is `true`, the default), sync runs
+   automatically if the workspace contains `AGENTS.md`, `.agents/`, `task/`, or
+   `.vscode/task-spaces.json`, and also whenever a Task Space is created. Workspaces can
+   opt out by setting `"r3bl-task-management.autoSyncAgentSkills": false` in
+   `.vscode/settings.json`. Never writes to machine-global directories.
 
-2. **Auto-Upgrade**: If the checksums differ (template has changed), the extension
-   automatically overwrites the installed file.
+2. **Directory SHA-256 Sync & Dirty-Tree Guard**:
+    - Compares recursive SHA-256 checksums per managed skill directory between
+      `packages/r3bl-task-management/templates/skills/<name>/` and
+      `<workspace>/.agents/skills/<name>/`.
+    - Installs missing managed skills, updates changed files, and prunes stale files
+      inside managed skill folders while leaving unmanaged repo-local skills completely
+      untouched.
+    - Before overwriting an existing managed skill directory, checks
+      `git status --porcelain -- .agents/skills/<name>`; skips that skill with a status
+      bar warning if uncommitted local edits exist.
+    - Cleans up legacy `.agent/commands/r3bl-task.md` when present and clean in git.
 
-3. **User Notification**: Shows an FYI message using `StatusBarMessage`:
-
-    ```
-    R3BL Task command updated
-    ```
-
-4. **Git Integration**: Since `.agent/commands/` is typically checked into git:
-    - Users see the change in `git status` and `git diff`
-    - Users can review changes before committing
-    - Users can revert with `git checkout .agent/commands/r3bl-task.md` if needed
-    - User customizations are preserved in git history
-
-#### Why Checksums Instead of Version Numbers?
-
-**Automatic detection**: No need to remember to bump version numbers - any template change
-triggers an upgrade.
-
-**Accurate upgrades**: Only upgrades when the template actually changes.
-
-**Simpler code**: No version parsing logic needed.
-
-**Git-friendly**: Users review changes in their normal git workflow, just like any other
-file.
-
-**User customizations**: If users customize the command, they can merge changes from git
-when we upgrade the template.
+3. **Git Integration**: Since `.agents/skills/` is tracked in git, every skill update
+   shows up cleanly in `git status` and `git diff .agents/skills/` for review before
+   committing.
 
 #### Implementation Location
 
-- **Template**: `packages/r3bl-task-management/templates/r3bl-task-command.md`
-- **Logic**: `packages/r3bl-task-management/src/claudeCodeIntegration.ts`
-    - `getFileSHA256()` function - Calculates SHA256 checksum
-    - `checkAndUpgradeClaudeCommand()` function - Compares checksums and upgrades
-- **Activation**: Called in `packages/r3bl-task-management/src/extension.ts` `activate()`
+- **Canonical Templates**: `packages/r3bl-task-management/templates/skills/<skill-name>/`
+- **Sync Engine**: `packages/r3bl-task-management/src/codingAgentIntegration.ts`
+    - `syncManagedSkillsToWorkspace()`: Recursive SHA-256 directory sync + dirty-tree
+      guard
+    - `autoSyncCodingAgentSkills()`: Startup activation hook
+    - `syncCodingAgentSkillsOnTaskCreation()`: Task creation hook
+    - `syncCodingAgentSkillsManual()`: Manual Command Palette sync
+- **Activation**: Wired in `packages/r3bl-task-management/src/extension.ts` and
+  `packages/r3bl-task-management/src/ui.ts`
 
-#### Updating the Command
+#### Updating Bundled Skills
 
-When you make changes to the `/r3bl-task` command:
+When updating any shared skill:
 
-1. **Update the template**: Edit
-   `packages/r3bl-task-management/templates/r3bl-task-command.md`
+1. Edit the skill under `packages/r3bl-task-management/templates/skills/<skill-name>/`
+   (and keep `.agents/skills/<skill-name>/` in sync).
+2. Bump `packages/r3bl-task-management/package.json` and
+   `packages/r3bl-extension-pack/package.json` versions.
+3. Run `./build.sh` and `./install.sh`.
 
-2. **Build and test**: Run `./build.sh` and `./install.sh`
-
-3. **Version the extension**: Bump `packages/r3bl-task-management/package.json` version
-
-That's it! The checksum will automatically differ, triggering upgrades for all users on
-next activation.
+Checksums differ automatically, syncing the updated skill on next IDE activation across
+every workspace.
 
 ## Quick Workflow Checklist
 

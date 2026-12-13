@@ -2,7 +2,7 @@
     "name": "r3bl-fuzzy-search",
     "displayName": "R3BL Fuzzy Search",
     "description": "Interactive fuzzy search powered by fzf/ripgrep and an integrated Git Diff Search Editor for reviewing git changes and recent commits.",
-    "version": "1.4.4",
+    "version": "1.4.5",
     "publisher": "R3BL",
     "license": "MIT",
     "engines": {

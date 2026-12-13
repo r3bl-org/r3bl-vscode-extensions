@@ -5,6 +5,52 @@ All notable changes to the R3BL VSCode Extensions will be documented in this fil
 The format is based on [Keep a Changelog](http://keepachangelog.com/) and this project
 adheres to [Semantic Versioning](http://semver.org/).
 
+## [2026-12-13] - Bundle Unified `.agents/skills/` & Standardize on `AGENTS.md`
+
+### Package Versions
+
+- **R3BL Task Management**: 1.6.0 → 1.7.0
+- **R3BL Copy Selection Path and Range**: 1.5.0 → 1.5.1
+- **R3BL Fuzzy Search**: 1.4.4 → 1.4.5
+- **R3BL Extension Pack**: 1.6.8 → 1.6.9
+
+### Changes
+
+- **R3BL Task Management 1.7.0**: Consolidated 26 reusable coding agent skills into the
+  extension and standardized exclusively on `AGENTS.md` and `.agents/skills/`
+    - Bundled 26 unified skills (42 files) under `templates/skills/`, tagged with a
+      searchable `<!-- R3BL-MANAGED-SKILL: Canonical source in r3bl-vscode-extensions -->`
+      provenance comment (including the modernized `/r3bl-task` skill reading
+      `.vscode/task-spaces.json` tabs/Task Stack head and `.vscode/jump-points.json` jump
+      points, plus workflow and Rust engineering skills)
+    - Replaced legacy `.agent/commands/r3bl-task.md` single-file copying and modal install
+      prompt with workspace-scoped, project-aware default-on SHA-256 directory sync
+      (triggers when `AGENTS.md`, `.agents/`, `task/`, or `.vscode/task-spaces.json`
+      exists, or when creating a Task Space)
+    - Added `r3bl-task-management.autoSyncAgentSkills` setting (default `true`; set
+      `false` in `.vscode/settings.json` to opt out), retitled manual command to
+      `R3BL Task Management: Sync Coding Agent Skills`, added git dirty-tree guard to
+      prevent clobbering uncommitted local skill edits, and auto-removed clean legacy
+      `.agent/commands/r3bl-task.md`
+    - Fixed `task/` non-task file exclusion across `getTaskFiles()`, `handleFileCreate()`,
+      and `promptTaskSpaceDetails()` using shared `["AGENTS.md", "README.md"]` list
+      (dropped `CLAUDE.md` and `GEMINI.md`)
+    - Added Jest unit tests in `src/__tests__/codingAgentIntegration.test.ts` including
+      `js-yaml` frontmatter validation and `R3BL-MANAGED-SKILL` marker verification across
+      all bundled skill files (73/73 tests passing in `r3bl-task-management`)
+    - Updated `package.json` keywords, `README.md`, and `AGENTS.md` for `AGENTS.md` and
+      LLM coding agents (`agy-cli`), and removed obsolete legacy install screenshots
+
+- **R3BL Copy Selection Path and Range 1.5.1**: Standardized `package.json` keywords and
+  `README.md` on `AGENTS.md` and LLM coding agents (`agy-cli`)
+
+- **R3BL Fuzzy Search 1.4.5**: Standardized `README.md` on LLM coding agents (`agy-cli`)
+
+- **R3BL Extension Pack 1.6.9**: Standardized `package.json` keywords and `README.md` on
+  `AGENTS.md`, `.agents/skills/`, and `agy-cli`; pack version update for
+  `r3bl-task-management` 1.7.0, `r3bl-copy-selection-path-and-range` 1.5.1, and
+  `r3bl-fuzzy-search` 1.4.5
+
 ## [2026-12-08] - Rename Interactive Search Command to Fuzzy Search
 
 ### Package Versions
@@ -28,8 +74,8 @@ adheres to [Semantic Versioning](http://semver.org/).
 
 ### Changes
 
-- **R3BL Theme 1.1.7**: Improved visual separation between breadcrumbs, sticky scroll,
-  and the editor canvas in `R3BL 2027 Theme` (and `R3BL 2027 Theme (No Italic)`), and
+- **R3BL Theme 1.1.7**: Improved visual separation between breadcrumbs, sticky scroll, and
+  the editor canvas in `R3BL 2027 Theme` (and `R3BL 2027 Theme (No Italic)`), and
   refreshed theme screenshots
     - Deepened `breadcrumb.background` (`#16171f` → `#07080b`) and tinted
       `breadcrumb.foreground` (`#cdd6f4cc` → `#b5a270`) for clear contrast against the
@@ -75,7 +121,8 @@ adheres to [Semantic Versioning](http://semver.org/).
       `workbench.action.showAllEditorsByMostRecentlyUsed` (`edt mru`) so the currently
       active tab is always preselected at the top of the popup and the previously visited
       tab sits immediately below it
-    - Updated Jest unit tests in `packages/r3bl-opened-editors/src/__tests__/extension.test.ts`
+    - Updated Jest unit tests in
+      `packages/r3bl-opened-editors/src/__tests__/extension.test.ts`
     - Updated `packages/r3bl-opened-editors/README.md` and
       `packages/r3bl-extension-pack/README.md` to document MRU ordering and active-tab
       preselection
@@ -91,7 +138,8 @@ adheres to [Semantic Versioning](http://semver.org/).
 
 ### Changes
 
-- **R3BL Theme 1.1.5**: Clarified the Screenshots section in `packages/r3bl-theme/README.md`
+- **R3BL Theme 1.1.5**: Clarified the Screenshots section in
+  `packages/r3bl-theme/README.md`
     - Clarified that the three screenshots showcase the regular themes (with italic
       styling for keywords and emphasis) alongside their matching `(No Italic)` variants
     - Removed redundant `"Also available as ... (No Italic)."` and stale inlay-hint text
@@ -136,17 +184,17 @@ adheres to [Semantic Versioning](http://semver.org/).
 
 ### Changes
 
-- **R3BL Task Management 1.6.0**: Added fallback line pinning to `Alt+U` (`Jump to
-  Definition or Pin Line as Jump Point`)
+- **R3BL Task Management 1.6.0**: Added fallback line pinning to `Alt+U`
+  (`Jump to Definition or Pin Line as Jump Point`)
     - **Definition Pre-Check (`hasExternalDefinition`)**: Queries
       `vscode.executeDefinitionProvider` before calling `editor.action.revealDefinition`
       so pressing `Alt+U` on non-jumpable lines (e.g., Markdown files, comments, or
       sitting directly on a declaration) cleanly pins the line without flashing VS Code's
       "No definition found" tooltip or opening Peek References
     - **Standalone Point Recording with Anywhere Deduplication (`recordPoint`)**: Appends
-      pinned lines directly to the active task space's jump points list (`.vscode/jump-points.json`
-      `v3.0`, no schema changes); re-pinning an existing `file:line` moves `currentIndex`
-      to that entry instead of adding a duplicate
+      pinned lines directly to the active task space's jump points list
+      (`.vscode/jump-points.json` `v3.0`, no schema changes); re-pinning an existing
+      `file:line` moves `currentIndex` to that entry instead of adding a duplicate
     - **Readable Line-Text Labels**: Pinned fallback lines prefer trimmed line text (up to
       40 chars) over a single cursor word while continuing to extract code declarations
       (`fn`, `struct`, `enum`, etc.) when present
@@ -174,8 +222,8 @@ adheres to [Semantic Versioning](http://semver.org/).
       into the shared static overlay (`SHARED_CURSOR_COLORS`) in `r3bl-common-code`
       applied during theme generation
     - Updated `R3BL 2027 Theme` and `R3BL 2027 Theme (No Italic)` from the Catppuccin
-      Mocha cursor defaults (`#1e1e2e` / `#f5e0dc`) to match `R3BL Theme` and `R3BL 2026
-      Theme`
+      Mocha cursor defaults (`#1e1e2e` / `#f5e0dc`) to match `R3BL Theme` and
+      `R3BL 2026 Theme`
 
 - **R3BL Extension Pack 1.6.1**: Pack version update for `r3bl-theme` 1.1.3
 

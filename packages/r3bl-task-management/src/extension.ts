@@ -10,8 +10,8 @@ import {
     createStatusBarItem,
 } from "./ui"
 import {
-    installCodingAgentIntegration,
-    checkAndUpgradeCodingAgentCommand,
+    autoSyncCodingAgentSkills,
+    syncCodingAgentSkillsManual,
 } from "./codingAgentIntegration"
 import {
     jumpAndRecord,
@@ -138,8 +138,8 @@ export async function activate(context: vscode.ExtensionContext) {
     // Initialize Jump Point Navigation manager (.vscode/jump-points.json or workspaceState fallback)
     await jumpPointsManager.initialize(context, () => manager.getActiveTaskSpace())
 
-    // Check and auto-upgrade Coding Agent command if needed
-    await checkAndUpgradeCodingAgentCommand(context)
+    // Auto-sync bundled .agents/skills/ when enabled and workspace uses AGENTS.md or Task Spaces
+    await autoSyncCodingAgentSkills(context)
 
     // Restore tabs for active task space on startup
     const activeTaskSpace = manager.getActiveTaskSpace()
@@ -168,11 +168,11 @@ export async function activate(context: vscode.ExtensionContext) {
     )
     context.subscriptions.push(showCommand)
 
-    // Register Install Coding Agent Integration command
+    // Register Sync Coding Agent Skills command
     const installCodingAgentCommand = vscode.commands.registerCommand(
         "r3bl-task-management.installCodingAgentIntegration",
         async () => {
-            await installCodingAgentIntegration(context)
+            await syncCodingAgentSkillsManual(context)
         },
     )
     context.subscriptions.push(installCodingAgentCommand)
