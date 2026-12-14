@@ -86,11 +86,11 @@ documentation links without opening direct construction holes.
   resolve intra-doc links automatically. Remember that **`mod.rs` barrel exports
   (`pub use submodule::*;`) do NOT hide `pub` struct fields** on a re-exported
   `pub struct`.
-- **Never Use Bare `pub struct Guard;` Unit Structs for RAII**: Defining an RAII guard as
-  `pub struct RawModeGuard;` or `pub struct GlobalLogFileGuard;` also exports a public
-  value literal, allowing any caller to write `drop(RawModeGuard)` and run `Drop` teardown
-  without ever acquiring the resource. Always add a private zero-sized `_witness: Witness`
-  field and tag the witness definition with
+- **Never Use Bare `pub struct Guard;` Unit Structs for RAII Guards**: Defining an RAII
+  guard as `pub struct RawModeGuard;` or `pub struct GlobalLogFileGuard;` also exports a
+  public value literal, allowing any caller to write `drop(RawModeGuard)` and run `Drop`
+  teardown without ever acquiring the resource. Always add a private zero-sized
+  `_witness: Witness` field and tag the witness definition with
   `// XMARK: Witness token to prevent direct creation of struct bypassing the constructor.`.
 - **Never Use `pub(super)` — Use `pub(in crate::<path>)`**: When restricting a guard
   constructor or witness field to an enclosing module (e.g., `pub(in crate::core::log)`,

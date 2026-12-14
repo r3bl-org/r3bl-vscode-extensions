@@ -432,6 +432,42 @@ export async function syncCodingAgentSkillsManual(
             workspaceRoot,
             templatesRoot,
         })
+
+        if (result.skippedDirty.length > 0) {
+            const skippedList = result.skippedDirty.join(", ")
+            const choice = await vscode.window.showWarningMessage(
+                `The following R3BL managed skill(s) have uncommitted git changes: ${skippedList}. Overwrite them with the bundled versions?`,
+                { modal: true },
+                "Overwrite",
+            )
+
+            if (choice === "Overwrite") {
+                const confirmedDirtyPaths = new Set(
+                    result.skippedDirty.map(
+                        (skillName) => `${AGENT_SKILLS_REL_DIR}/${skillName}`,
+                    ),
+                )
+                const forcedResult = await syncManagedSkillsToWorkspace({
+                    workspaceRoot,
+                    templatesRoot,
+                    isPathDirty: async (relPosixPath) =>
+                        confirmedDirtyPaths.has(relPosixPath)
+                            ? false
+                            : isGitPathDirty(workspaceRoot, relPosixPath),
+                })
+                const mergedResult: SyncSkillsResult = {
+                    installed: result.installed,
+                    updated: [...result.updated, ...forcedResult.updated],
+                    unchanged: forcedResult.unchanged,
+                    skippedDirty: forcedResult.skippedDirty,
+                    legacyCommandRemoved:
+                        result.legacyCommandRemoved || forcedResult.legacyCommandRemoved,
+                }
+                reportSyncFeedback(mergedResult, true)
+                return true
+            }
+        }
+
         reportSyncFeedback(result, true)
         return true
     } catch (error) {

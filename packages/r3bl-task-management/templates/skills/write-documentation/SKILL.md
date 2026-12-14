@@ -324,12 +324,23 @@ Common linked acronyms and their targets:
 > keep it as plain text (`RAII`, `SemVer`).
 >
 > **Natural Prose Usage for `[RAII]`**: Use `[RAII]` with a guard or pattern noun and an
-> article (`cleaned up via an [RAII] drop guard`, `an [RAII] guard`,
-> `the [RAII] pattern`). Never use bare `via [RAII]` without a noun
-> (`cleaned up via [RAII]`), attach `[RAII]` as a bare adjective onto non-guard domain
-> nouns (`[RAII] temporary directory management`, `An [RAII] execution context`), or stack
-> redundant cleanup qualifiers (`its [RAII] Drop implementation`, `[RAII] Drop cleanup`,
-> `automatic [RAII] cleanup`, `cleaned up automatically via [RAII] on drop`).
+> article (`an [RAII]`, never `a [RAII]`, because `RAII` starts with a vowel sound; use
+> `a` only when a consonant-initial adjective precedes `[RAII]`, like
+> `a local [RAII] guard`):
+>
+> - **Guard/handle types** (`TempDir`, `RawModeGuard`, `SubscriberGuard`): use **drop
+>   guard** phrasing (`cleaned up via an [RAII] drop guard`, `an [RAII] guard`).
+> - **Language mechanism or non-guard domain objects** (e.g. a worker or session object
+>   dropping its own owned fields): use **pattern** phrasing (`the [RAII] pattern`,
+>   `when dropped via the [RAII] pattern`, `Rust's [RAII] pattern`). Never write
+>   `when dropped via the [RAII] drop guard` for a non-guard object, as that implies a
+>   separate guard object is performing the drop.
+>
+> Never use bare `via [RAII]` without a noun (`cleaned up via [RAII]`), attach `[RAII]` as
+> a bare adjective onto non-guard domain nouns (`[RAII] temporary directory management`,
+> `An [RAII] execution context`), or stack redundant cleanup qualifiers
+> (`its [RAII] Drop implementation`, `[RAII] Drop cleanup`, `automatic [RAII] cleanup`,
+> `cleaned up automatically via [RAII] on drop`).
 
 #### Without a Link: Plain Backticks
 
@@ -1055,7 +1066,7 @@ high.
 ```rust
 // ✅ Good: Links pedagogical terms for inclusivity
 //! This [design pattern] avoids all of this and allows async code to...
-//! Resources are cleaned up via an [RAII] drop guard when it goes out of scope.
+//! Resources are cleaned up via an [RAII] drop guard when the guard goes out of scope.
 //!
 //! [design pattern]: https://en.wikipedia.org/wiki/Software_design_pattern
 //! [RAII]: https://en.wikipedia.org/wiki/Resource_acquisition_is_initialization
@@ -1064,7 +1075,7 @@ high.
 ```rust
 // ❌ Bad: Assumes reader already knows these terms
 //! This design pattern avoids all of this and allows async code to...
-//! Resources are cleaned up via an RAII drop guard when it goes out of scope.
+//! Resources are cleaned up via an RAII drop guard when the guard goes out of scope.
 ```
 
 **Common pedagogical link targets:**

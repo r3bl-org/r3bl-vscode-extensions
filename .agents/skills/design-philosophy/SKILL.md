@@ -188,14 +188,14 @@ Use the type system to prevent bugs at compile time.
        `VPPos`). Keep all fields `pub` with zero witness ceremony.
     2. **Construction-Time Invariant + Ergonomic `pub` Fields (`pub` fields +
        `_witness`)**: Construction establishes side effects, singleton claims, channel
-       pairing, RAII acquisition, or cached state, while fields must stay `pub` afterward
-       for **split-borrowing** (e.g. `tokio::select!` borrowing multiple `&mut` fields at
-       once), **declarative macro expansion** (`$rla.shared_writer`), or zero-getter
-       ergonomics (`PtySession`, `ReadlineAsyncContext`, `DirectToAnsiInputDevice`,
-       `EditorEngine`). Never rely on prose _"Please do not construct this struct
-       directly"_ doc comments, `#[non_exhaustive]` on structs (which does nothing
-       intra-crate), or `#[derive(Default)]` on custom-initialized types (implement
-       `Default` manually by delegating to `Self::new(...)`).
+       pairing, RAII guard acquisition, or cached state, while fields must stay `pub`
+       afterward for **split-borrowing** (e.g. `tokio::select!` borrowing multiple `&mut`
+       fields at once), **declarative macro expansion** (`$rla.shared_writer`), or
+       zero-getter ergonomics (`PtySession`, `ReadlineAsyncContext`,
+       `DirectToAnsiInputDevice`, `EditorEngine`). Never rely on prose _"Please do not
+       construct this struct directly"_ doc comments, `#[non_exhaustive]` on structs
+       (which does nothing intra-crate), or `#[derive(Default)]` on custom-initialized
+       types (implement `Default` manually by delegating to `Self::new(...)`).
     3. **Ongoing Post-Construction Mutation Invariant (Private fields + read-only
        accessors / methods)**: When mutating `instance.field = bad` _after_ construction
        would violate a value or safety invariant (`EndpointUrl`, `TermRowDelta`,

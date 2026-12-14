@@ -385,6 +385,106 @@ describe("autoSyncCodingAgentSkills, task-creation sync, and manual sync", () =>
         const res = await syncCodingAgentSkillsOnTaskCreation(context)
         expect(res?.installed).toEqual(["design-philosophy", "r3bl-task"])
     })
+
+    it("prompts to overwrite dirty skills on manual sync and keeps auto-sync non-interactive", async () => {
+        const workspaceRoot = createTempDir("r3bl-manual-dirty-")
+        const extDir = createTempDir("r3bl-manual-ext-")
+        tempDirs.push(workspaceRoot, extDir)
+
+        const templatesRoot = path.join(extDir, "templates", "skills")
+        createSampleTemplates(templatesRoot)
+
+        execFileSync("git", ["init"], { cwd: workspaceRoot, stdio: "ignore" })
+        execFileSync("git", ["config", "user.email", "test@example.com"], {
+            cwd: workspaceRoot,
+            stdio: "ignore",
+        })
+        execFileSync("git", ["config", "user.name", "Test User"], {
+            cwd: workspaceRoot,
+            stdio: "ignore",
+        })
+
+        await syncManagedSkillsToWorkspace({ workspaceRoot, templatesRoot })
+        execFileSync("git", ["add", "."], { cwd: workspaceRoot, stdio: "ignore" })
+        execFileSync("git", ["commit", "-m", "initial"], {
+            cwd: workspaceRoot,
+            stdio: "ignore",
+        })
+
+        // Dirty r3bl-task locally and bump both templates upstream
+        const localR3blTask = path.join(
+            workspaceRoot,
+            ".agents",
+            "skills",
+            "r3bl-task",
+            "SKILL.md",
+        )
+        fs.writeFileSync(localR3blTask, "# local uncommitted edit\n", "utf8")
+        writeFileRecursive(
+            path.join(templatesRoot, "r3bl-task", "SKILL.md"),
+            "# v2 upstream\n",
+        )
+        writeFileRecursive(
+            path.join(templatesRoot, "design-philosophy", "patterns.md"),
+            "# Patterns v2\n",
+        )
+
+        mockWorkspace.workspaceFolders = [
+            { uri: vscode.Uri.file(workspaceRoot), name: "ws", index: 0 },
+        ]
+        const context = createMockContext(extDir)
+
+        const mockWindow = vscode.window as unknown as {
+            showWarningMessage: (
+                message: string,
+                options?: unknown,
+                ...items: string[]
+            ) => Promise<string | undefined>
+        }
+        const origShowWarningMessage = mockWindow.showWarningMessage
+
+        try {
+            let warningCalls = 0
+            mockWindow.showWarningMessage = async () => {
+                warningCalls++
+                return undefined
+            }
+
+            // 1. Auto-sync never pops up a confirmation dialog
+            const autoRes = await autoSyncCodingAgentSkills(context)
+            expect(autoRes?.skippedDirty).toEqual(["r3bl-task"])
+            expect(autoRes?.updated).toEqual(["design-philosophy"])
+            expect(warningCalls).toBe(0)
+            expect(fs.readFileSync(localR3blTask, "utf8")).toBe(
+                "# local uncommitted edit\n",
+            )
+
+            // 2. Manual sync prompts; cancelling preserves local dirty file
+            let promptedMessage = ""
+            mockWindow.showWarningMessage = async (message: string) => {
+                warningCalls++
+                promptedMessage = message
+                return undefined
+            }
+            expect(await syncCodingAgentSkillsManual(context)).toBe(true)
+            expect(warningCalls).toBe(1)
+            expect(promptedMessage).toContain("r3bl-task")
+            expect(fs.readFileSync(localR3blTask, "utf8")).toBe(
+                "# local uncommitted edit\n",
+            )
+
+            // 3. Manual sync prompts; choosing "Overwrite" replaces dirty skill
+            mockWindow.showWarningMessage = async () => {
+                warningCalls++
+                return "Overwrite"
+            }
+            expect(await syncCodingAgentSkillsManual(context)).toBe(true)
+            expect(warningCalls).toBe(2)
+            expect(fs.readFileSync(localR3blTask, "utf8")).toBe("# v2 upstream\n")
+        } finally {
+            mockWindow.showWarningMessage = origShowWarningMessage
+        }
+    })
 })
 
 describe("task/ directory excluded files", () => {

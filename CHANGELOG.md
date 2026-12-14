@@ -5,6 +5,34 @@ All notable changes to the R3BL VSCode Extensions will be documented in this fil
 The format is based on [Keep a Changelog](http://keepachangelog.com/) and this project
 adheres to [Semantic Versioning](http://semver.org/).
 
+## [2026-12-14] - Refine `[RAII]` Drop Guard vs. Pattern Rules in Bundled Skills
+
+### Package Versions
+
+- **R3BL Task Management**: 1.7.3 → 1.7.4
+- **R3BL Extension Pack**: 1.6.12 → 1.6.13
+
+### Changes
+
+- **R3BL Task Management 1.7.4**: Updated bundled `write-documentation`,
+  `design-philosophy`, and `concurrency-safety` skills, and added dirty-skill overwrite
+  prompt on manual sync
+    - **Manual skill sync** (`syncCodingAgentSkillsManual`): Added a modal confirmation
+      prompt (`Overwrite`) when `Task Management: Sync Coding Agent Skills` encounters
+      skills with uncommitted git changes, while keeping automatic startup and
+      task-creation sync non-interactive (skipping dirty skills with a status bar warning)
+    - **`write-documentation`** (`SKILL.md`): Expanded the `[RAII]` natural prose guidance
+      to cover the `an [RAII]` indefinite article rule and distinguish guard/handle types
+      (`via an [RAII] drop guard`) from non-guard domain objects
+      (`via the [RAII] pattern`); updated pedagogical link examples to match number
+      (`when the guard goes out of scope`)
+    - **`design-philosophy`** (`SKILL.md` and `patterns.md`): Qualified `RAII acquisition`
+      → `RAII guard acquisition` and `RAII setup` → `RAII guard setup`
+    - **`concurrency-safety`** (`SKILL.md`): Qualified `Unit Structs for RAII` →
+      `Unit Structs for RAII Guards`
+
+- **R3BL Extension Pack 1.6.13**: Pack version update for `r3bl-task-management` 1.7.4
+
 ## [2026-12-14] - Fix `[RAII]` Prose Grammar in `write-documentation` Skill
 
 ### Package Versions

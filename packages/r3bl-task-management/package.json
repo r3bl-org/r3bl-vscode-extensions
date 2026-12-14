@@ -2,7 +2,7 @@
     "name": "r3bl-task-management",
     "displayName": "R3BL Task Management",
     "description": "Preserve spatial context per task with Task Spaces, an explicit Task Stack, and Jump Point Navigation",
-    "version": "1.7.3",
+    "version": "1.7.4",
     "publisher": "R3BL",
     "license": "MIT",
     "engines": {
