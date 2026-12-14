@@ -151,6 +151,17 @@ All skills live in the `.agents/skills/` directory. The canonical cross-repo ski
 is maintained in `packages/r3bl-task-management/templates/skills/` and synced into
 `.agents/skills/` automatically by the `r3bl-task-management` extension.
 
+- **Single Source of Truth (`R3BL-MANAGED-SKILL`)**: Every file in
+  `packages/r3bl-task-management/templates/skills/` carries
+  `<!-- R3BL-MANAGED-SKILL: Canonical source in r3bl-vscode-extensions -->`. Always edit
+  templates here first (and mirror them to `.agents/skills/` after Prettier formatting in
+  `./build.sh`) — never leave managed skill edits only in downstream repos'
+  `.agents/skills/`, or the next extension reload will overwrite them back to the older
+  bundled template.
+- **Keep Managed Skills Repo-Agnostic**: Avoid hardcoding downstream repo-specific scripts
+  or crate names as primary instructions; prefer portable commands with repo wrappers
+  noted as optional shortcuts.
+
 ## Project Overview
 
 This is a monorepo containing multiple R3BL VSCode extensions and shared infrastructure.

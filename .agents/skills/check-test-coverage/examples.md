@@ -11,7 +11,7 @@ coverage reviews under the zero test-bloat directive.
 
 ## Example 1: Auditing Enum & Conversion Types (`args.rs`)
 
-### Target Code (`tui/src/core/script/env_source/args.rs`)
+### Target Code (`src/env_source/args.rs`)
 
 ```rust
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -131,7 +131,7 @@ fn test_diff_identifies_added_modified_and_removed_variables() {
 Suppose you run a surgical coverage check on a parser module:
 
 ```bash
-cargo llvm-cov test -p r3bl_tui --test test_input_parser --show-missing-lines
+cargo llvm-cov test -p my_crate --test test_input_parser --show-missing-lines
 ```
 
 `cargo-llvm-cov` reports the following unexecuted lines in `input_parser.rs`:

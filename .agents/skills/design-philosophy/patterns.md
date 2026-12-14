@@ -915,12 +915,14 @@ fn try_load_config(path: &Path) -> Result<String, ConfigError> {
 
 - **`#[error(transparent)]` + `#[diagnostic(transparent)]` = formatting / flattening.**
   Rust has no anonymous union types (`Result<T, A | B>`). When a function can fail with
-  either `TempDirChildPathError` or `TempDirError`, you introduce a small named sum-type
-  enum (`TempDirCreateSubdirError`) solely to unite them. Marking its variants transparent
-  tells `thiserror` and `miette` to forward `Display`, `Error::source()`, and `Diagnostic`
-  directly to the inner error — rendering like a flat union `A | B` without inventing a
-  redundant outer wrapper message or extra `╰─▶` hop, while keeping the variants
-  programmatically matchable.
+  either `TempDirChildPathError` or `TempDirIoError`, you introduce a small flat sum-type
+  enum (`TempDirCreateSubdirError`) solely to unite those atomic 1-mode leaf structs
+  (rather than nesting another enum like `TempDirError`, which would expose unreachable
+  variants such as `InvalidBaseDir`). Marking its variants transparent tells `thiserror`
+  and `miette` to forward `Display`, `Error::source()`, and `Diagnostic` directly to the
+  inner error, rendering like a flat union `A | B` without inventing a redundant outer
+  wrapper message or extra `╰─▶` hop, while keeping the variants programmatically
+  matchable.
 - **`#[from]` = implicit `?` conversion.** It auto-generates `impl From<Inner> for Outer`
   so bare `?` converts silently. Because these axes are independent, we combine
   `#[error(transparent)]` + `#[diagnostic(transparent)]` **without** `#[from]`, pairing it
@@ -931,12 +933,13 @@ When to use which:
 - **`#[error("...")]` + `#[source]`**: Use when adding genuinely new domain context around
   a generic upstream error (`"Failed to read config"` wrapping `std::io::Error`).
 - **`#[error(transparent)]` + `#[diagnostic(transparent)]`**: Use when uniting or
-  forwarding self-explanatory typed domain errors (`TempDirError`,
-  `TempDirChildPathError`, `HttpClientError`) without duplicating prose.
+  forwarding self-explanatory typed domain errors (`TempDirIoError`, `TempDirError`,
+  `TempDirCreateSubdirError`, `TempDirChildPathError`, `HttpClientError`) without
+  duplicating prose.
 - **Never synthesize `std::io::Error::new(...)` nesting dolls**: Do not box a typed domain
   error inside `std::io::Error::new(ErrorKind::InvalidInput, err)` just to reuse an
-  existing I/O variant. Add a transparent variant (or a small 2-variant sum-type enum like
-  `TempDirCreateSubdirError`) instead.
+  existing I/O variant. Add a transparent variant (or a small flat 2-variant sum-type enum
+  like `TempDirError` or `TempDirCreateSubdirError`) instead.
 
 ```rust
 // ❌ Avoid: Russian-nesting-doll synthetic `io::Error` wrapping a typed domain error.
@@ -951,6 +954,10 @@ pub enum UpgradeError {
     #[error(transparent)]
     #[diagnostic(transparent)]
     TempDirCreateFailed(TempDirError),
+
+    #[error(transparent)]
+    #[diagnostic(transparent)]
+    TempDirSubdirCreateFailed(TempDirCreateSubdirError),
 
     #[error(transparent)]
     #[diagnostic(transparent)]

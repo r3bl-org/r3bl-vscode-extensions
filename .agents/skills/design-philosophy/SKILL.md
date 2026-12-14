@@ -297,10 +297,12 @@ actionable information.
       upstream error (`std::io::Error`, `reqwest::Error`).
     - **`#[error(transparent)]` + `#[diagnostic(transparent)]`**: Because Rust has no
       anonymous union types (`Result<T, A | B>`), a wrapper enum is often just a named sum
-      type combining already self-explanatory domain errors (`TempDirCreateSubdirError` =
-      `TempDirChildPathError | TempDirError`). Marking those variants transparent tells
-      `thiserror` and `miette` to render them like a flat union without inventing a
-      redundant outer message or extra `╰─▶` hop.
+      type combining already self-explanatory atomic leaf domain errors (`TempDirError` =
+      `TempDirBaseDirError | TempDirIoError`, `TempDirCreateSubdirError` =
+      `TempDirChildPathError | TempDirIoError`, avoiding enum-in-enum nesting and
+      unreachable variants). Marking those variants transparent tells `thiserror` and
+      `miette` to render them like a flat union without inventing a redundant outer
+      message or extra `╰─▶` hop.
     - **Zero `#[from]`**: Regardless of whether a variant uses `#[source]` or
       `#[error(transparent)]`, construct variants explicitly at call sites via
       `.map_err(...)` instead of `#[from]` so bare `?` never hides implicit conversions or

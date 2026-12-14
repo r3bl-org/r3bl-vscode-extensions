@@ -50,17 +50,17 @@ logic**:
       write manual `Display`/`Error` implementations on error types when
       `#[derive(thiserror::Error, miette::Diagnostic)]` should be used instead.
 3. **High Signal, Low Maintenance Overhead**:
-    - Redundant tests slow down `cargo test` and `check.fish` iteration cycles.
+    - Redundant tests slow down `cargo test` and local check iteration cycles.
     - Redundant test failures during refactoring obscure real bugs and create maintenance
       friction.
 
 ---
 
-## 5-Step Audit Workflow
+## 6-Step Audit Workflow
 
 When running `/check-test-coverage <path>` (either directly or delegated to a background
 subagent via `invoke_subagent` with `TypeName: "self", Model: "inherit"`), follow these
-five steps systematically:
+six steps systematically:
 
 ### Step 1: Inspect the Target File
 
@@ -105,15 +105,34 @@ Create a structured audit table mapping each piece of custom logic to its test c
 | `OutputFormat` strum display    | —                                  | Strum macro derive            | Skipped (Dependency / Derive) |
 ```
 
-### Step 5: Deliver Actionable Verdict & Recommendations
+### Step 5: Run Empirical Verification (`cargo-llvm-cov`) & Filter Through AST Model
+
+Run targeted `cargo-llvm-cov` against the file's tests (see
+[Surgical Invocation Pattern](#surgical-invocation-pattern) below) so the audit is backed
+by LLVM runtime truth rather than static inspection alone:
+
+1. Execute `cargo llvm-cov test -p <crate_name> --lib <test_filter> --show-missing-lines`
+   (filtered to the target file; use `--test <target>` when tests live in `tests/`), or
+   use the repository's coverage wrapper if one exists (for example, `fish run.fish cov`).
+2. Intersect every reported missed line with the Step 2 classification matrix:
+    - **Upstream / Derives / trivial `std` forwards**: Discard immediately (Zero Test
+      Bloat).
+    - **OUR Custom Logic**: Flag as an actionable gap and add a targeted test case.
+3. If `cargo-llvm-cov` is not installed in the environment, note that explicitly and fall
+   back to the static-only audit.
+
+### Step 6: Deliver Actionable Verdict & Recommendations
 
 Provide a concise, high-signal report:
 
 1. **Verdict**: Explicitly state whether coverage is **Sufficient** or **Insufficient**.
 2. **Branch Coverage Breakdown**: Show which custom logic branches are covered vs missing.
-3. **Zero Bloat Verification**: Confirm no tests are testing standard library or
+3. **Empirical Coverage Filtering**: Summarize raw `cargo-llvm-cov` missed lines and
+   whether each was discarded (derive / `std` forward / test harness) or flagged as a real
+   custom-logic gap.
+4. **Zero Bloat Verification**: Confirm no tests are testing standard library or
    third-party macros.
-4. **Concrete Test Code**: If any custom branches are missing, provide exact, ready-to-use
+5. **Concrete Test Code**: If any custom branches are missing, provide exact, ready-to-use
    unit test snippets.
 
 ---
@@ -183,40 +202,38 @@ Provide a concise, high-signal report:
 
 ## Empirical Verification via `cargo-llvm-cov` (Semantic Filter + LLVM Runtime Truth)
 
-While the 5-step inside-out audit maps what we _intended_ to test based on code structure,
-runtime execution can occasionally diverge due to early returns, short-circuiting
-operators, or mock state. When deep assurance is needed on complex algorithms, state
-machines, or parsers, use `cargo-llvm-cov` as an empirical verification tool.
+While Steps 1–4 map what we _intended_ to test based on code structure, runtime execution
+can diverge due to early returns, short-circuiting operators, or mock state. Step 5 runs
+`cargo-llvm-cov` by default as an empirical verification pass and filters its raw output
+through the Step 2 AST model.
 
 ### Never Use as a Blanket Metric
 
 - **Do NOT** enforce blanket whole-project line-coverage percentages (e.g., `80%` or
   `90%`). That creates Goodhart's Law perverse incentives to test compiler derives,
   getters, and standard library forwards.
-- **Do NOT** add `cargo-llvm-cov` to routine `./check.fish --quick` or `--full` pipelines
-  (re-compilation with `-C instrument-coverage` slows down developer iteration).
+- **Do NOT** add `cargo-llvm-cov` to routine local check or CI pipelines (re-compilation
+  with `-C instrument-coverage` slows down developer iteration).
 
 ### Surgical Invocation Pattern
 
-To avoid large terminal dumps from un-run files across the crate, use the `cov` helper in
-`run.fish` which automatically filters output:
+Run targeted `cargo-llvm-cov` filtered to the target file to avoid large terminal dumps
+from unrelated files across the crate:
 
 ```bash
-# Filtered terminal report (table header + target file row + uncovered lines):
-fish run.fish cov <package> <test_filter> [file_filter]
+# Filtered terminal report for unit tests (header + target file row + uncovered lines):
+cargo llvm-cov test -p <crate_name> --lib <test_filter> --show-missing-lines | grep -E "(Filename.*Cover|<file_name>)"
 
-# Example:
-fish run.fish cov r3bl_tui osc_color
+# For integration tests in tests/, pass --test <target> instead of --lib <test_filter>:
+cargo llvm-cov test -p <crate_name> --test <integration_test_target> --show-missing-lines | grep -E "(Filename.*Cover|<file_name>)"
 
 # Interactive visual browser report (highlighted source lines):
-fish run.fish cov r3bl_tui osc_color --html
+cargo llvm-cov test -p <crate_name> --lib <test_filter> --html --open
 ```
 
-Or run raw `cargo-llvm-cov` directly:
-
-```bash
-cargo llvm-cov test -p <crate_name> --lib <test_name> --show-missing-lines | grep -E "(Filename.*Cover|<file_name>)"
-```
+If the repository defines a local coverage wrapper (for example,
+`fish run.fish cov <package> <test_filter> [file_filter]`), you may use that shortcut
+instead.
 
 ### Filtering LLVM Coverage Data Through the AST Model
 
@@ -256,4 +273,5 @@ classification matrix:
 - `organize-tests`: Test directory taxonomy, isolation patterns, and zero test-bloat
   directive.
 - `check-bounds-safety`: Type-safe index and length bounds verification.
-- `check-code-quality`: Full quality verification suite (`./check.fish --full`).
+- `check-code-quality`: Full quality verification suite (compilation, linting, docs, and
+  tests).

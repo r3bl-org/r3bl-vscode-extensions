@@ -318,9 +318,18 @@ Common linked acronyms and their targets:
 > **Pedagogical & Spec Acronym Exception (`[RAII]`, `[`SemVer`]`)**: When an acronym
 > represents a specific design pattern or specification that benefits from a hover/click
 > definition for newcomers (see
-> [Pedagogical Links for Inclusivity](#pedagogical-links-for-inclusivity)), wrap it in
-> ``[`...`]`` with a reference link definition. When used unlinked in table cells or `//`
-> comments, keep it as plain text (`RAII`, `SemVer`).
+> [Pedagogical Links for Inclusivity](#pedagogical-links-for-inclusivity)), link it with a
+> reference definition — plain-text `[RAII]` for design patterns and backticked
+> ``[`SemVer`]`` for spec identifiers. When used unlinked in table cells or `//` comments,
+> keep it as plain text (`RAII`, `SemVer`).
+>
+> **Natural Prose Usage for `[RAII]`**: Use `[RAII]` grammatically as a noun
+> (`cleaned up via [RAII]`, `the [RAII] pattern`) or modifying a guard noun with an
+> article (`an [RAII] drop guard`, `an [RAII] guard`). Never attach `[RAII]` as a bare
+> adjective onto non-guard domain nouns (`[RAII] temporary directory management`,
+> `An [RAII] execution context`), and never stack redundant cleanup qualifiers
+> (`its [RAII] Drop implementation`, `[RAII] Drop cleanup`, `automatic [RAII] cleanup`,
+> `cleaned up automatically via [RAII] on drop`).
 
 #### Without a Link: Plain Backticks
 
