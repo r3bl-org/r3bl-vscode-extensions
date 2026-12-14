@@ -323,13 +323,13 @@ Common linked acronyms and their targets:
 > ``[`SemVer`]`` for spec identifiers. When used unlinked in table cells or `//` comments,
 > keep it as plain text (`RAII`, `SemVer`).
 >
-> **Natural Prose Usage for `[RAII]`**: Use `[RAII]` grammatically as a noun
-> (`cleaned up via [RAII]`, `the [RAII] pattern`) or modifying a guard noun with an
-> article (`an [RAII] drop guard`, `an [RAII] guard`). Never attach `[RAII]` as a bare
-> adjective onto non-guard domain nouns (`[RAII] temporary directory management`,
-> `An [RAII] execution context`), and never stack redundant cleanup qualifiers
-> (`its [RAII] Drop implementation`, `[RAII] Drop cleanup`, `automatic [RAII] cleanup`,
-> `cleaned up automatically via [RAII] on drop`).
+> **Natural Prose Usage for `[RAII]`**: Use `[RAII]` with a guard or pattern noun and an
+> article (`cleaned up via an [RAII] drop guard`, `an [RAII] guard`,
+> `the [RAII] pattern`). Never use bare `via [RAII]` without a noun
+> (`cleaned up via [RAII]`), attach `[RAII]` as a bare adjective onto non-guard domain
+> nouns (`[RAII] temporary directory management`, `An [RAII] execution context`), or stack
+> redundant cleanup qualifiers (`its [RAII] Drop implementation`, `[RAII] Drop cleanup`,
+> `automatic [RAII] cleanup`, `cleaned up automatically via [RAII] on drop`).
 
 #### Without a Link: Plain Backticks
 
@@ -1055,7 +1055,7 @@ high.
 ```rust
 // ✅ Good: Links pedagogical terms for inclusivity
 //! This [design pattern] avoids all of this and allows async code to...
-//! Resources are cleaned up via [RAII] when the guard is dropped.
+//! Resources are cleaned up via an [RAII] drop guard when it goes out of scope.
 //!
 //! [design pattern]: https://en.wikipedia.org/wiki/Software_design_pattern
 //! [RAII]: https://en.wikipedia.org/wiki/Resource_acquisition_is_initialization
@@ -1064,7 +1064,7 @@ high.
 ```rust
 // ❌ Bad: Assumes reader already knows these terms
 //! This design pattern avoids all of this and allows async code to...
-//! Resources are cleaned up via RAII when the guard is dropped.
+//! Resources are cleaned up via an RAII drop guard when it goes out of scope.
 ```
 
 **Common pedagogical link targets:**

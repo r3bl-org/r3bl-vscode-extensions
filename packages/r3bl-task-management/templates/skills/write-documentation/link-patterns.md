@@ -267,7 +267,7 @@ pub(crate) fn run_worker_loop<W, E>(...) { ... }
 Intra-doc links resolve without re-exporting `run_worker_loop` in `mod.rs`:
 
 ```rust
-//! Resources are cleaned up via [RAII] when [`run_worker_loop()`] returns.
+//! Resources are cleaned up via an [RAII] drop guard when [`run_worker_loop()`] returns.
 //!
 //! [`run_worker_loop()`]: run_worker_loop
 //! [RAII]: https://en.wikipedia.org/wiki/Resource_acquisition_is_initialization

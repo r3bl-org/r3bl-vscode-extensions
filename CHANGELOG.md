@@ -5,6 +5,23 @@ All notable changes to the R3BL VSCode Extensions will be documented in this fil
 The format is based on [Keep a Changelog](http://keepachangelog.com/) and this project
 adheres to [Semantic Versioning](http://semver.org/).
 
+## [2026-12-14] - Fix `[RAII]` Prose Grammar in `write-documentation` Skill
+
+### Package Versions
+
+- **R3BL Task Management**: 1.7.2 → 1.7.3
+- **R3BL Extension Pack**: 1.6.11 → 1.6.12
+
+### Changes
+
+- **R3BL Task Management 1.7.3**: Updated bundled `write-documentation` skill (`SKILL.md`
+  and `link-patterns.md`)
+    - Replaced ungrammatical `via [RAII]` phrasing with `via an [RAII] drop guard` across
+      examples and updated the `[RAII]` natural prose rule to disallow bare `via [RAII]`
+      without a guard/pattern noun
+
+- **R3BL Extension Pack 1.6.12**: Pack version update for `r3bl-task-management` 1.7.3
+
 ## [2026-12-13] - Update `check-test-coverage`, `write-documentation`, & `design-philosophy` Skills
 
 ### Package Versions
@@ -21,13 +38,14 @@ adheres to [Semantic Versioning](http://semver.org/).
       (6-step workflow, Step 5) with a static-only fallback when `cargo-llvm-cov` is
       unavailable; flipped invocation priority to portable `cargo llvm-cov test` commands
       (with repo wrappers like `fish run.fish cov` as optional shortcuts); removed
-      hardcoded repository script and crate names (`check.fish`, `r3bl_tui`, `tui/src/...`)
+      hardcoded repository script and crate names (`check.fish`, `r3bl_tui`,
+      `tui/src/...`)
     - **`write-documentation`** (`SKILL.md`): Clarified pedagogical acronym link styling
       (plain-text `[RAII]` for design patterns vs backticked ``[`SemVer`]`` for spec
       identifiers) and added natural prose usage rules for `[RAII]`
-    - **`design-philosophy`** (`SKILL.md` and `patterns.md`): Refined transparent
-      sum-type error-enum guidance to unite flat atomic leaf error structs instead of
-      nesting enums inside enums (avoiding unreachable variants)
+    - **`design-philosophy`** (`SKILL.md` and `patterns.md`): Refined transparent sum-type
+      error-enum guidance to unite flat atomic leaf error structs instead of nesting enums
+      inside enums (avoiding unreachable variants)
 
 - **R3BL Extension Pack 1.6.11**: Pack version update for `r3bl-task-management` 1.7.2
 
