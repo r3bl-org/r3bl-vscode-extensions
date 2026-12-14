@@ -5,6 +5,30 @@ All notable changes to the R3BL VSCode Extensions will be documented in this fil
 The format is based on [Keep a Changelog](http://keepachangelog.com/) and this project
 adheres to [Semantic Versioning](http://semver.org/).
 
+## [2026-12-13] - Refine `code-review` Skill with Single-Screen Item-Level Chunk-lets
+
+### Package Versions
+
+- **R3BL Task Management**: 1.7.0 → 1.7.1
+- **R3BL Extension Pack**: 1.6.9 → 1.6.10
+
+### Changes
+
+- **R3BL Task Management 1.7.1**: Updated bundled `code-review` skill
+  (`templates/skills/code-review/SKILL.md`) to prevent multi-page diff dumps
+    - Enforced a single-screen line budget (`~30–70` lines target, `~90` lines hard
+      ceiling) and AST item-level chunk-let splitting (`//!` doc sections + imports,
+      individual `pub fn`/macros, `struct`/`enum` + `impl`, error types, `mod constants`,
+      and single `#[test]` functions)
+    - Replaced scrambled raw `git diff` hunks on reordered or brand-new files with clean
+      per-item diffs/snippets and explicit `modified in place` / `brand-new` /
+      `moved unchanged` / `moved + modified` summaries
+    - Standardized two-level `File F of M (Part c of k)` progress headings with line-range
+      links, once-per-file `antigravity-ide <file_path>` invocation, and incremental
+      per-file task checklist check-offs
+
+- **R3BL Extension Pack 1.6.10**: Pack version update for `r3bl-task-management` 1.7.1
+
 ## [2026-12-13] - Bundle Unified `.agents/skills/` & Standardize on `AGENTS.md`
 
 ### Package Versions
