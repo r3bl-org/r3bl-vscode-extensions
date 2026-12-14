@@ -96,10 +96,11 @@ Follow this "slow and steady" workflow for all non-trivial changes:
 
 ## Local Workflows (.agents/)
 
-For repo-specific workflows, capabilities are defined in the `.agents/` directory. When a
-task matches a skill:
+For repo-specific or extension-synced task workflows, capabilities live in `.agents/`.
+When a task matches a skill:
 
-1. Look inside `.agents/skills/`.
+1. Look inside `.agents/skills/` (or `~/.gemini/antigravity-cli/skills/` for global
+   skills).
 2. Read the `SKILL.md` instructions inside that folder.
 3. Execute the workflow steps cleanly.
 
@@ -147,9 +148,9 @@ steps.
 
 ## Skills Location
 
-All skills live in the `.agents/skills/` directory. The canonical cross-repo skill bundle
-is maintained in `packages/r3bl-task-management/templates/skills/` and synced into
-`.agents/skills/` automatically by the `r3bl-task-management` extension.
+This extension bundles only the task-management skills (`r3bl-task`, `audit-task`,
+`fix-issue`) in `packages/r3bl-task-management/templates/skills/` and syncs them into
+`<workspace>/.agents/skills/`.
 
 - **Single Source of Truth (`R3BL-MANAGED-SKILL`)**: Every file in
   `packages/r3bl-task-management/templates/skills/` carries
@@ -849,9 +850,12 @@ create a separate npm package.
 
 ### Workspace-Scoped Auto-Sync for `.agents/skills/`
 
-The `r3bl-task-management` extension bundles R3BL's unified reusable skill set under
+The `r3bl-task-management` extension bundles R3BL's task-management skill set
+(`r3bl-task`, `audit-task`, `fix-issue`) under
 `packages/r3bl-task-management/templates/skills/<skill-name>/` and automatically keeps
-`<workspace>/.agents/skills/` synchronized across opted-in workspaces.
+`<workspace>/.agents/skills/` synchronized across opted-in workspaces. General
+machine-wide skills live in Global skills (`~/.gemini/antigravity-cli/skills/`), and
+repo-local skills stay untouched inside `<workspace>/.agents/skills/`.
 
 #### How It Works
 
@@ -892,7 +896,7 @@ The `r3bl-task-management` extension bundles R3BL's unified reusable skill set u
 
 #### Updating Bundled Skills
 
-When updating any shared skill:
+When updating any bundled task-management skill (`r3bl-task`, `audit-task`, `fix-issue`):
 
 1. Edit the skill under `packages/r3bl-task-management/templates/skills/<skill-name>/`
    (and keep `.agents/skills/<skill-name>/` in sync).

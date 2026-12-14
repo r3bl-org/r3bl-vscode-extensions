@@ -47,8 +47,8 @@ These extensions are required for full functionality and are automatically insta
   preserving each task's **spatial context**—saving/restoring opened tabs, tracking
   per-task Jump Point Navigation (`Alt+U` / `Alt+Shift+U`) across IDEs via
   `.vscode/jump-points.json`, managing detours on an explicit Task Stack, and
-  automatically syncing bundled `.agents/skills/` (including `/r3bl-task`) for `AGENTS.md`
-  LLM coding agents.
+  automatically syncing bundled task-management `.agents/skills/` (`/r3bl-task`,
+  `/audit-task`, `/fix-issue`) for `AGENTS.md` LLM coding agents.
 - **High-Efficiency Code Review**: Use the Git Diff Search Editor to review uncommitted
   changes or recent commits in a single, searchable tab—perfect for AI-generated diffs.
 - **Fast Fuzzy Search**: Lightning-fast file content search powered by `rg` and `fzf` with
@@ -182,9 +182,9 @@ Optimized for working with `AGENTS.md` and LLM coding agents (such as `agy-cli`)
 - **Change Review**: Use `Ctrl+Shift+G` (Git Diff Search Editor) to review large numbers
   of changes Coding Agents make in a single turn. It's the most efficient way to be
   thorough without leaving your IDE.
-- **Task Integration**: Use Task Management with the `.agents/skills/` bundle and
-  `/r3bl-task` skill for `AGENTS.md` LLM coding agents (such as `agy-cli`) to coordinate
-  lean directional plans in `task/*.md` files.
+- **Task Integration**: Use Task Management with the task-management `.agents/skills/`
+  bundle (`/r3bl-task`, `/audit-task`, `/fix-issue`) for `AGENTS.md` LLM coding agents
+  (such as `agy-cli`) to coordinate lean directional plans in `task/*.md` files.
 
 ### High-Performance Rust Coding
 

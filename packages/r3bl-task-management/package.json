@@ -2,7 +2,7 @@
     "name": "r3bl-task-management",
     "displayName": "R3BL Task Management",
     "description": "Preserve spatial context per task with Task Spaces, an explicit Task Stack, and Jump Point Navigation",
-    "version": "1.7.4",
+    "version": "1.8.0",
     "publisher": "R3BL",
     "license": "MIT",
     "engines": {
@@ -165,7 +165,7 @@
                 "r3bl-task-management.autoSyncAgentSkills": {
                     "type": "boolean",
                     "default": true,
-                    "description": "Automatically install and sync bundled R3BL coding agent skills into .agents/skills/ when opening workspaces with AGENTS.md, .agents/, task/, or .vscode/task-spaces.json, or when creating a task space. Set to false in workspace settings to opt out."
+                    "description": "Automatically install and sync bundled R3BL task-management coding agent skills (r3bl-task, audit-task, fix-issue) into .agents/skills/ when opening workspaces with AGENTS.md, .agents/, task/, or .vscode/task-spaces.json, or when creating a task space. Set to false in workspace settings to opt out."
                 }
             }
         }

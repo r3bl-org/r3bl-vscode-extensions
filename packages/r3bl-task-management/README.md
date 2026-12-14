@@ -396,11 +396,20 @@ Task spaces and Jump Point Navigation pair naturally with Coding Agents:
 #### Automatic Workspace Skill Sync
 
 `r3bl-task-management` standardizes on `AGENTS.md` and `.agents/skills/` for LLM coding
-agents (such as `agy-cli`). When `r3bl-task-management.autoSyncAgentSkills` is enabled
-(the default), opening any workspace that contains `AGENTS.md`, `.agents/`, `task/`, or
-`.vscode/task-spaces.json` (or creating a Task Space) automatically installs and keeps the
-bundled R3BL skill set (including `/r3bl-task`, `/audit-task`, `/fix-issue`, `/review-pr`,
-`/code-review`, `/caveman`, `/subagent`, and Rust engineering skills) up to date under
+agents (such as `agy-cli`) using a **3-tier skill architecture**:
+
+1. **Extension-synced task-management skills (Tier 1)**: Bundled skills dedicated to task
+   lifecycle and planning (`/r3bl-task`, `/audit-task`, `/fix-issue`), auto-synced into
+   `<workspace>/.agents/skills/`.
+2. **Global machine skills (Tier 2)**: Machine-local skills in
+   `~/.gemini/antigravity-cli/skills/` shared across repositories outside the extension.
+3. **Repo-local skills (Tier 3)**: Unmanaged workspace skills inside
+   `<workspace>/.agents/skills/` (without the `R3BL-MANAGED-SKILL` marker).
+
+When `r3bl-task-management.autoSyncAgentSkills` is enabled (the default), opening any
+workspace that contains `AGENTS.md`, `.agents/`, `task/`, or `.vscode/task-spaces.json`
+(or creating a Task Space) automatically installs and keeps the bundled task-management
+skills (`/r3bl-task`, `/audit-task`, `/fix-issue`) up to date under
 `<workspace>/.agents/skills/`:
 
 - **Workspace-scoped only**: Never writes to machine-global folders outside your project.
@@ -540,8 +549,8 @@ recommended workflow for most users.
 - `R3BL Task Management: Close Current Task Space` - Save and close active task space
   (Alt+Shift+C)
 - `R3BL Task Management: Move Current Task to Backlog` - Relegate to task/pending/
-- `R3BL Task Management: Sync Coding Agent Skills` - Sync bundled `.agents/skills/`
-  definitions into the current workspace
+- `R3BL Task Management: Sync Coding Agent Skills` - Sync bundled task-management
+  `.agents/skills/` definitions into the current workspace
 - `R3BL Task Management: Create Task Space from Task File` - Create from existing task
   file
 - `R3BL: Jump to Definition or Pin Line as Jump Point` - Jump to definition and record
@@ -577,9 +586,9 @@ for the command IDs above.
 - `r3bl-task-management.restoreTabsOnStartup` - Restore tabs from active task space when
   VS Code starts (default: `true`)
 - `r3bl-task-management.autoSyncAgentSkills` - Automatically install and sync bundled R3BL
-  skills into `.agents/skills/` for workspaces with `AGENTS.md`, `.agents/`, `task/`, or
-  `.vscode/task-spaces.json` (default: `true`; set to `false` in `.vscode/settings.json`
-  to opt out)
+  task-management skills (`r3bl-task`, `audit-task`, `fix-issue`) into `.agents/skills/`
+  for workspaces with `AGENTS.md`, `.agents/`, `task/`, or `.vscode/task-spaces.json`
+  (default: `true`; set to `false` in `.vscode/settings.json` to opt out)
 
 ### Status Bar
 

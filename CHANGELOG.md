@@ -5,6 +5,30 @@ All notable changes to the R3BL VSCode Extensions will be documented in this fil
 The format is based on [Keep a Changelog](http://keepachangelog.com/) and this project
 adheres to [Semantic Versioning](http://semver.org/).
 
+## [2026-12-14] - Simplify Bundled Skills to Task-Management Tier Only
+
+### Package Versions
+
+- **R3BL Task Management**: 1.7.4 → 1.8.0
+- **R3BL Extension Pack**: 1.6.13 → 1.6.14
+
+### Changes
+
+- **R3BL Task Management 1.8.0**: Narrowed bundled `.agents/skills/` templates from 26
+  skills (42 files) to the 3 task-management skills (`r3bl-task`, `audit-task`,
+  `fix-issue`)
+    - Established a 3-tier skill model: Tier 1 extension-synced task-management skills
+      (`r3bl-task`, `audit-task`, `fix-issue` in `.agents/skills/`), Tier 2 machine-global
+      skills (`~/.gemini/antigravity-cli/skills/`), and Tier 3 repo-local skills
+      (`<workspace>/.agents/skills/` without `R3BL-MANAGED-SKILL`)
+    - Updated `codingAgentIntegration.test.ts` frontmatter and marker tests to assert
+      exact bundled skill directories (`audit-task`, `fix-issue`, `r3bl-task`) and 3
+      markdown files
+    - Updated `AGENTS.md`, `packages/r3bl-task-management/README.md`,
+      `packages/r3bl-extension-pack/README.md`, and `package.json` descriptions
+
+- **R3BL Extension Pack 1.6.14**: Pack version update for `r3bl-task-management` 1.8.0
+
 ## [2026-12-14] - Refine `[RAII]` Drop Guard vs. Pattern Rules in Bundled Skills
 
 ### Package Versions

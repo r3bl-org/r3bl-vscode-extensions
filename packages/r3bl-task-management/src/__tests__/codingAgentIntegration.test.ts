@@ -537,7 +537,7 @@ describe("bundled templates/skills/*/SKILL.md YAML frontmatter", () => {
             .map((entry) => entry.name)
             .sort()
 
-        expect(skillDirs.length).toBeGreaterThan(0)
+        expect(skillDirs).toEqual(["audit-task", "fix-issue", "r3bl-task"])
 
         for (const skillDir of skillDirs) {
             const skillPath = path.join(templatesRoot, skillDir, "SKILL.md")
@@ -582,7 +582,7 @@ describe("bundled templates/skills/*/SKILL.md YAML frontmatter", () => {
         }
 
         const mdFiles = walkMarkdownFiles(templatesRoot)
-        expect(mdFiles).toHaveLength(42)
+        expect(mdFiles).toHaveLength(3)
 
         for (const mdFile of mdFiles) {
             const raw = fs.readFileSync(mdFile, "utf8")
