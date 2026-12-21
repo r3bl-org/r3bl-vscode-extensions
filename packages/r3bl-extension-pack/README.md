@@ -20,6 +20,7 @@ These extensions are maintained and published by R3BL.
 | **[R3BL Task Management](https://github.com/r3bl-org/r3bl-vscode-extensions/tree/main/packages/r3bl-task-management)**                             | Task space management, Task Stack, Jump Point Navigation, automatic `.agents/skills/` sync, and tab organization |
 | **[R3BL Fuzzy Search](https://github.com/r3bl-org/r3bl-vscode-extensions/tree/main/packages/r3bl-fuzzy-search)**                                   | Fast fuzzy search and Git Diff Search Editor for reviewing changes                                               |
 | **[R3BL Opened Editors](https://github.com/r3bl-org/r3bl-vscode-extensions/tree/main/packages/r3bl-opened-editors)**                               | Fast opened editors dropdown switcher (`Alt+E`) and vertical sidebar panel navigation                            |
+| **[R3BL Formatter](https://github.com/r3bl-org/r3bl-vscode-extensions/tree/main/packages/r3bl-formatter)**                                         | Zero-npm-dependency code formatter backed by Oxc's standalone native Rust `oxfmt`                                |
 | **[R3BL Copy Selection Path and Range](https://github.com/r3bl-org/r3bl-vscode-extensions/tree/main/packages/r3bl-copy-selection-path-and-range)** | Copy file paths with line ranges for Coding Agents                                                               |
 | **[R3BL Auto Insert Copyright](https://github.com/r3bl-org/r3bl-vscode-extensions/tree/main/packages/r3bl-auto-insert-copyright)**                 | Automatic copyright header insertion with multiple license templates                                             |
 | **[R3BL Shared](https://github.com/r3bl-org/r3bl-vscode-extensions/tree/main/packages/r3bl-shared)**                                               | Shared services for R3BL extensions (automatically installed)                                                    |
@@ -56,6 +57,15 @@ These extensions are required for full functionality and are automatically insta
 - **Instant Opened Editors Switcher**: Single-stroke switcher (`Alt+E` on Linux/Windows,
   `Cmd+E` on macOS) to instantly pop open a searchable MRU list of all open files with the
   active tab preselected, or navigate active tabs vertically in the sidebar.
+- **Standalone Code Formatting (`R3BL Formatter`)**: Uses the Oxc project's standalone
+  native Rust `oxfmt` binary instead of pulling in `prettier` or other third-party runtime
+  npm packages (supports `.oxfmtrc.json` and static `.prettierrc` configs up through
+  `$HOME`). Follows the **Principle of Least Privilege**: sets soft per-language defaults
+  via declarative `configurationDefaults` (never editing your `settings.json`), provides
+  an explicit `R3BL Formatter: Format Document` command when multiple formatters are
+  installed, and its optional `R3BL Formatter: Install / Update Oxfmt Binary` command
+  downloads a SHA-256-verified release binary strictly into VS Code's private extension
+  storage (`globalStorageUri/bin/oxfmt`), never modifying `~/.local/bin` or global `PATH`.
 - **Compiler Syntax Copying**: Quick file path copying with line ranges in standard
   compiler format (`path:1-10` or `path:5`) without `@` prefix. Supports both relative
   paths (within workspace) and absolute paths (outside workspace).
@@ -158,6 +168,17 @@ Enhanced defaults for the R3BL Semantic Configuration.
     "r3bl-task-management.autoSaveCurrentTaskSpace": true, // Sync tabs automatically
     "r3bl-task-management.showStatusBar": true, // Show active task in status bar
     "r3bl-task-management.restoreTabsOnStartup": true // Resume last context on startup
+}
+```
+
+### Formatting (`R3BL Formatter`)
+
+```json
+{
+    "editor.defaultFormatter": "R3BL.r3bl-formatter",
+    "r3bl-formatter.enable": true,
+    "r3bl-formatter.oxfmtPath": "", // Optional override; defaults to PATH -> ~/.local/bin/oxfmt -> VS Code globalStorage
+    "r3bl-formatter.respectIgnoreFiles": true // Skip files excluded by .prettierignore / .gitignore
 }
 ```
 

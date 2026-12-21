@@ -1,12 +1,8 @@
 {
     "name": "r3bl-extension-pack",
     "displayName": "R3BL Development Pack",
+    "version": "1.7.0",
     "description": "Complete R3BL development experience with theme, semantic highlighting, and task management",
-    "version": "1.6.15",
-    "publisher": "R3BL",
-    "engines": {
-        "vscode": "^1.60.0"
-    },
     "categories": [
         "Extension Packs",
         "Formatters",
@@ -15,10 +11,10 @@
         "Themes"
     ],
     "keywords": [
-        "agents.md",
         "agent skills",
-        "antigravity",
+        "agents.md",
         "agy-cli",
+        "antigravity",
         "clipboard",
         "code review",
         "coding agent",
@@ -28,9 +24,9 @@
         "copyright",
         "dark theme",
         "find",
-        "fzf",
         "fuzzy",
         "fuzzy finder",
+        "fzf",
         "git diff",
         "git history",
         "llm coding agent",
@@ -49,22 +45,15 @@
         "theme",
         "workflow"
     ],
-    "icon": "r3bl-logo-cube-with-white-inner-outline.png",
     "repository": {
         "type": "git",
         "url": "https://github.com/r3bl-org/r3bl-vscode-extensions.git",
         "directory": "packages/r3bl-extension-pack"
     },
-    "extensionPack": [
-        "R3BL.r3bl-theme",
-        "R3BL.r3bl-auto-insert-copyright",
-        "R3BL.r3bl-semantic-config",
-        "R3BL.r3bl-task-management",
-        "R3BL.r3bl-copy-selection-path-and-range",
-        "R3BL.r3bl-fuzzy-search",
-        "R3BL.r3bl-opened-editors",
-        "rust-lang.rust-analyzer"
-    ],
+    "publisher": "R3BL",
+    "scripts": {
+        "package": "vsce package --no-dependencies"
+    },
     "contributes": {
         "configuration": {
             "title": "R3BL Extensions",
@@ -122,7 +111,19 @@
             }
         }
     },
-    "scripts": {
-        "package": "vsce package --no-dependencies"
+    "extensionPack": [
+        "R3BL.r3bl-auto-insert-copyright",
+        "R3BL.r3bl-copy-selection-path-and-range",
+        "R3BL.r3bl-formatter",
+        "R3BL.r3bl-fuzzy-search",
+        "R3BL.r3bl-opened-editors",
+        "R3BL.r3bl-semantic-config",
+        "R3BL.r3bl-task-management",
+        "R3BL.r3bl-theme",
+        "rust-lang.rust-analyzer"
+    ],
+    "icon": "r3bl-logo-cube-with-white-inner-outline.png",
+    "engines": {
+        "vscode": "^1.60.0"
     }
 }

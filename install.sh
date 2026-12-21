@@ -97,8 +97,9 @@ unpin_r3bl_extensions() {
     done
 }
 
-# Purge untrusted third-party extension
+# Purge untrusted third-party extensions
 purge_untrusted_extension "nicholashsiang.vscode-opened-editors"
+purge_untrusted_extension "esbenp.prettier-vscode"
 
 # Install all individual extensions first (required for extension pack to work)
 echo ""
@@ -127,6 +128,9 @@ install_extension "packages/r3bl-fuzzy-search/r3bl-fuzzy-search-${FUZZY_SEARCH_V
 
 # Install R3BL Opened Editors
 install_extension "packages/r3bl-opened-editors/r3bl-opened-editors-${OPENED_EDITORS_VERSION}.vsix"
+
+# Install R3BL Formatter
+install_extension "packages/r3bl-formatter/r3bl-formatter-${FORMATTER_VERSION}.vsix"
 
 # Install the extension pack
 echo ""
@@ -163,6 +167,7 @@ echo "  • R3BL Task Management - Manage task spaces and organize open tabs"
 echo "  • R3BL Copy Selection Path and Range - Copy file paths with line ranges"
 echo "  • R3BL Fuzzy Search - Fuzzy search in files using fzf"
 echo "  • R3BL Opened Editors - Fast opened editors MRU switcher (Alt+E / Cmd+E)"
+echo "  • R3BL Formatter - Zero-npm-dependency code formatter powered by Oxc's standalone oxfmt"
 echo "  • rust-analyzer - Official Rust language server"
 echo ""
 echo -e "${BLUE}Next steps:${NC}"

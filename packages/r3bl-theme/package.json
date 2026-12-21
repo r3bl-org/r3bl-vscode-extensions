@@ -1,43 +1,36 @@
 {
     "name": "r3bl-theme",
     "displayName": "R3BL Theme",
-    "description": "Dark themes (R3BL Theme, R3BL 2026 Theme, and R3BL 2027 Theme, with italic and non-italic variants) and R3BL 2027 Icons optimized for Rust and Markdown with enhanced semantic highlighting and eye comfort",
     "version": "1.1.8",
-    "publisher": "R3BL",
-    "extensionDependencies": [
-        "R3BL.r3bl-semantic-config"
-    ],
-    "engines": {
-        "vscode": "^1.60.0"
-    },
+    "description": "Dark themes (R3BL Theme, R3BL 2026 Theme, and R3BL 2027 Theme, with italic and non-italic variants) and R3BL 2027 Icons optimized for Rust and Markdown with enhanced semantic highlighting and eye comfort",
     "categories": [
         "Themes"
     ],
     "keywords": [
-        "theme",
-        "color theme",
-        "icon theme",
-        "dark theme",
         "catppuccin",
+        "code theme",
+        "color theme",
+        "dark theme",
+        "icon theme",
+        "markdown",
         "mocha",
+        "programming theme",
+        "r3bl",
         "rust",
         "rust theme",
-        "markdown",
-        "syntax highlighting",
         "semantic highlighting",
-        "code theme",
-        "programming theme",
-        "r3bl"
+        "syntax highlighting",
+        "theme"
     ],
-    "icon": "r3bl-logo-cube-with-white-inner-outline.png",
     "repository": {
         "type": "git",
         "url": "https://github.com/r3bl-org/r3bl-vscode-extensions.git",
         "directory": "packages/r3bl-theme"
     },
+    "publisher": "R3BL",
     "scripts": {
         "compile": "tsc",
-        "build": "tsc && node dist/generateThemes.js && npx prettier --write themes/*.json",
+        "build": "tsc && node dist/generateThemes.js && oxfmt --config ../../.prettierrc --write themes/*.json",
         "package": "vsce package --no-dependencies",
         "test": "jest"
     },
@@ -45,7 +38,6 @@
         "@types/jest": "^30.0.0",
         "@types/node": "20.x",
         "jest": "^30.3.0",
-        "prettier": "^3.6.2",
         "r3bl-common-code": "file:../r3bl-common-code",
         "ts-jest": "^29.4.6",
         "typescript": "^5.6.3"
@@ -90,5 +82,12 @@
                 "path": "./icons/r3bl-2027-icons/theme.json"
             }
         ]
+    },
+    "extensionDependencies": [
+        "R3BL.r3bl-semantic-config"
+    ],
+    "icon": "r3bl-logo-cube-with-white-inner-outline.png",
+    "engines": {
+        "vscode": "^1.60.0"
     }
 }

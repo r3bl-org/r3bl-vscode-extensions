@@ -1,17 +1,17 @@
 {
     "name": "r3bl-vscode-extensions",
     "version": "1.0.0",
-    "description": "A monorepo containing all R3BL VSCode extensions",
     "private": true,
-    "workspaces": [
-        "packages/*"
-    ],
+    "description": "A monorepo containing all R3BL VSCode extensions",
+    "license": "MIT",
+    "author": "R3BL",
     "repository": {
         "type": "git",
         "url": "https://github.com/r3bl-org/r3bl-vscode-extensions.git"
     },
-    "author": "R3BL",
-    "license": "MIT",
+    "workspaces": [
+        "packages/*"
+    ],
     "scripts": {
         "build": "npm run build --workspaces",
         "build:theme": "npm run build --workspace=packages/r3bl-theme",
@@ -24,8 +24,8 @@
         "package:task-management": "npm run package --workspace=packages/r3bl-task-management",
         "package:copy-selection": "npm run package --workspace=packages/r3bl-copy-selection-path-and-range",
         "lint": "npm run lint --workspaces",
-        "format": "prettier --write \"**/*.{ts,js,json,md}\"",
-        "format:check": "prettier --check \"**/*.{ts,js,json,md}\"",
+        "format": "oxfmt --config .prettierrc --write \"**/*.{ts,js,json,md}\"",
+        "format:check": "oxfmt --config .prettierrc --check \"**/*.{ts,js,json,md}\"",
         "test": "npm run test --workspaces --if-present",
         "clean": "npm run clean --workspaces && rm -rf node_modules",
         "install-all": "npm install"
@@ -37,7 +37,6 @@
         "@typescript-eslint/parser": "^8.7.0",
         "@vscode/vsce": "^3.9.2",
         "eslint": "^9.13.0",
-        "prettier": "^3.6.2",
         "typescript": "^5.6.3"
     },
     "engines": {

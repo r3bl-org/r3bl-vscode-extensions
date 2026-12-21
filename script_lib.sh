@@ -38,6 +38,7 @@ get_all_versions() {
     COPY_SELECTION_VERSION=$(get_version "./packages/r3bl-copy-selection-path-and-range/package.json")
     FUZZY_SEARCH_VERSION=$(get_version "./packages/r3bl-fuzzy-search/package.json")
     OPENED_EDITORS_VERSION=$(get_version "./packages/r3bl-opened-editors/package.json")
+    FORMATTER_VERSION=$(get_version "./packages/r3bl-formatter/package.json")
     EXTENSION_PACK_VERSION=$(get_version "./packages/r3bl-extension-pack/package.json")
 
     echo -e "${BLUE}Detected versions:${NC}"
@@ -49,6 +50,7 @@ get_all_versions() {
     echo "  • R3BL Copy Selection Path and Range: ${COPY_SELECTION_VERSION}"
     echo "  • R3BL Fuzzy Search: ${FUZZY_SEARCH_VERSION}"
     echo "  • R3BL Opened Editors: ${OPENED_EDITORS_VERSION}"
+    echo "  • R3BL Formatter: ${FORMATTER_VERSION}"
     echo "  • R3BL Extension Pack: ${EXTENSION_PACK_VERSION}"
     echo ""
 }
@@ -77,6 +79,16 @@ check_requirements() {
         missing_tools+=("curl")
     fi
 
+    # Check for oxfmt (required for formatting during build)
+    OXFMT_BIN=""
+    if command -v oxfmt &> /dev/null; then
+        OXFMT_BIN="$(command -v oxfmt)"
+    elif [ -x "$HOME/.local/bin/oxfmt" ]; then
+        OXFMT_BIN="$HOME/.local/bin/oxfmt"
+    else
+        missing_tools+=("oxfmt")
+    fi
+
     if [ ${#missing_tools[@]} -gt 0 ]; then
         echo -e "${RED}Error: Missing required tools:${NC}"
         for tool in "${missing_tools[@]}"; do
@@ -88,6 +100,7 @@ check_requirements() {
         echo "  • vsce: npm install -g @vscode/vsce"
         echo "  • jq: sudo apt install jq (or brew install jq)"
         echo "  • curl: sudo apt install curl (or brew install curl)"
+        echo "  • oxfmt: https://github.com/oxc-project/oxc/releases"
         exit 1
     fi
 }
@@ -138,6 +151,7 @@ print_built_extensions() {
     echo "  • packages/r3bl-copy-selection-path-and-range/r3bl-copy-selection-path-and-range-${COPY_SELECTION_VERSION}.vsix"
     echo "  • packages/r3bl-fuzzy-search/r3bl-fuzzy-search-${FUZZY_SEARCH_VERSION}.vsix"
     echo "  • packages/r3bl-opened-editors/r3bl-opened-editors-${OPENED_EDITORS_VERSION}.vsix"
+    echo "  • packages/r3bl-formatter/r3bl-formatter-${FORMATTER_VERSION}.vsix"
     echo "  • packages/r3bl-extension-pack/r3bl-extension-pack-${EXTENSION_PACK_VERSION}.vsix"
     echo ""
     echo -e "${BLUE}To install the extensions, run: ./install.sh${NC}"

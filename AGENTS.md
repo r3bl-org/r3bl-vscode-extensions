@@ -155,7 +155,7 @@ This extension bundles only the task-management skills (`r3bl-task`, `audit-task
 - **Single Source of Truth (`R3BL-MANAGED-SKILL`)**: Every file in
   `packages/r3bl-task-management/templates/skills/` carries
   `<!-- R3BL-MANAGED-SKILL: Canonical source in r3bl-vscode-extensions -->`. Always edit
-  templates here first (and mirror them to `.agents/skills/` after Prettier formatting in
+  templates here first (and mirror them to `.agents/skills/` after `oxfmt` formatting in
   `./build.sh`) — never leave managed skill edits only in downstream repos'
   `.agents/skills/`, or the next extension reload will overwrite them back to the older
   bundled template.
@@ -180,7 +180,8 @@ packages/
 ├── r3bl-task-management/               # Task space management extension
 ├── r3bl-copy-selection-path-and-range/ # Copy file paths with selection ranges extension
 ├── r3bl-fuzzy-search/                  # Fuzzy file search extension
-└── r3bl-opened-editors/                # Opened editors sidebar view extension
+├── r3bl-opened-editors/                # Opened editors sidebar view extension
+└── r3bl-formatter/                     # Zero-npm-dependency standalone formatter (powered by oxfmt)
 ```
 
 ### Infrastructure Packages (Internal)
@@ -396,8 +397,8 @@ hand-edit `packages/r3bl-theme/themes/*.json` directly**.
     - For **edition-specific palette colors**, edit the corresponding file in
       `packages/r3bl-theme/src/editions/`
     - Run `./build.sh r3bl-theme`, which compiles `r3bl-common-code`, regenerates all 6
-      files in `themes/`, formats them with Prettier, and runs Jest zero-drift
-      verification (`packages/r3bl-theme/src/__tests__/generateThemes.test.ts`)
+      files in `themes/`, formats them with `oxfmt`, and runs Jest zero-drift verification
+      (`packages/r3bl-theme/src/__tests__/generateThemes.test.ts`)
 
 ## Modifying Existing Extensions
 
@@ -646,8 +647,9 @@ This generates all .vsix files with your latest changes. The build script:
 
 - Compiles `r3bl-common-code` first so shared `dist/` artifacts are always fresh
 - Compiles TypeScript extensions and generates all 6 static `r3bl-theme` JSON files
-- Runs unit tests for extensions that have them (`r3bl-theme`, `r3bl-semantic-config`) —
-  test failures block packaging
+- Runs unit tests for extensions that have them (`r3bl-theme`, `r3bl-semantic-config`,
+  `r3bl-fuzzy-search`, `r3bl-opened-editors`, `r3bl-formatter`) — test failures block
+  packaging
 - Packages all individual extensions
 - Builds the extension pack
 - Creates all .vsix artifacts in their respective directories

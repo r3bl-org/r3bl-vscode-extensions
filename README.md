@@ -39,6 +39,7 @@ zero configuration.
 | **R3BL Task Management**               | Task Spaces, Task Stack, Jump Point Navigation, & automatic `.agents/skills/` sync   | [Docs][task_mgmt-readme] · [Open VSX][task_mgmt-ovsx] · [Microsoft][task_mgmt-msft]                                     |
 | **R3BL Fuzzy Search**                  | Interactive fuzzy search & Git Diff Search Editor                                    | [Docs][fuzzy_search_and_git-readme] · [Open VSX][fuzzy_search_and_git-ovsx] · [Microsoft][fuzzy_search_and_git-msft]    |
 | **R3BL Opened Editors**                | Opened editors dropdown switcher & vertical sidebar panel navigation                 | [Docs][opened_editors-readme] · [Open VSX][opened_editors-ovsx] · [Microsoft][opened_editors-msft]                      |
+| **R3BL Formatter**                     | Zero-npm-dependency code formatter powered by Oxc's standalone native Rust `oxfmt`   | [Docs][formatter-readme] · [Open VSX][formatter-ovsx] · [Microsoft][formatter-msft]                                     |
 | **R3BL Copy Selection Path and Range** | Copy file paths with line ranges in standard compiler syntax                         | [Docs][copy_selection-readme] · [Open VSX][copy_selection-ovsx] · [Microsoft][copy_selection-msft]                      |
 | **R3BL Auto Insert Copyright**         | Automatic copyright header insertion                                                 | [Docs][auto_insert_copyright-readme] · [Open VSX][auto_insert_copyright-ovsx] · [Microsoft][auto_insert_copyright-msft] |
 
@@ -190,6 +191,7 @@ packages/
 ├── r3bl-task-management/                 # Task spaces
 ├── r3bl-fuzzy-search/                    # Fuzzy search
 ├── r3bl-opened-editors/                  # Opened editors dropdown switcher
+├── r3bl-formatter/                       # Zero-npm-dependency standalone formatter (powered by oxfmt)
 ├── r3bl-copy-selection-path-and-range/   # Copy file paths
 ├── r3bl-auto-insert-copyright/           # Copyright headers
 ├── r3bl-shared/                          # Shared services (infrastructure)
@@ -241,3 +243,6 @@ MIT - See individual extension LICENSE files for details.
 [opened_editors-ovsx]: https://open-vsx.org/extension/R3BL/r3bl-opened-editors
 [opened_editors-msft]:
     https://marketplace.visualstudio.com/items?itemName=R3BL.r3bl-opened-editors
+[formatter-readme]: packages/r3bl-formatter/README.md
+[formatter-ovsx]: https://open-vsx.org/extension/R3BL/r3bl-formatter
+[formatter-msft]: https://marketplace.visualstudio.com/items?itemName=R3BL.r3bl-formatter

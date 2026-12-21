@@ -5,6 +5,48 @@ All notable changes to the R3BL VSCode Extensions will be documented in this fil
 The format is based on [Keep a Changelog](http://keepachangelog.com/) and this project
 adheres to [Semantic Versioning](http://semver.org/).
 
+## [2026-12-21] - Add R3BL Formatter & Migrate Off npm Prettier
+
+### Package Versions
+
+- **R3BL Formatter**: New extension (`1.0.0`)
+- **R3BL Extension Pack**: 1.6.15 → 1.7.0
+
+### Changes
+
+- **R3BL Formatter 1.0.0**: New zero-runtime-npm-dependency VS Code formatter extension
+  powered by the Oxc project's standalone native Rust `oxfmt` binary
+    - Eliminates npm supply-chain attack surfaces from unsandboxed JS formatters
+      (`esbenp.prettier-vscode`) by never loading workspace `node_modules` or executable
+      JS/TS configs (`.prettierrc.js`/`.cjs`/`.mjs`, `oxfmt.config.ts`)
+    - Formats 14 natively supported languages (`javascript`, `javascriptreact`,
+      `typescript`, `typescriptreact`, `json`, `jsonc`, `markdown`, `css`, `scss`, `html`,
+      `vue`, `yaml`, `graphql`, `toml`) via isolated `os.tmpdir()` buffers with minimal
+      `TextEdit` diffing that preserves cursor position, folds, and undo history
+    - Discovers static JSON/JSONC configs (`.oxfmtrc.json`, `.oxfmtrc.jsonc`,
+      `.prettierrc`, `.prettierrc.json`) walking upward through `$HOME`, and respects
+      `.prettierignore` / `.gitignore` against the real on-disk path
+    - Adds least-privilege `R3BL Formatter: Install / Update Oxfmt Binary` command that
+      downloads a SHA-256-verified official `oxc-project/oxc` GitHub Release binary
+      strictly into VS Code's private `context.globalStorageUri/bin/` directory (never
+      touching `~/.local/bin` or global `PATH`)
+    - Contributes declarative `configurationDefaults` setting `R3BL.r3bl-formatter` as the
+      soft default formatter for all 14 supported languages without ever writing to user
+      `settings.json`
+    - Adds `R3BL Formatter: Format Document` (`r3bl-formatter.formatDocument`) command for
+      direct formatting when multiple formatters are installed, plus one-time
+      missing-binary prompt and `R3BL Formatter` Output panel diagnostics
+
+- **R3BL Extension Pack 1.7.0**: Added `R3BL.r3bl-formatter` to `extensionPack`
+
+- **Monorepo Tooling**: Replaced npm `prettier` with standalone
+  `oxfmt --config .prettierrc`
+    - Added repo-root `.prettierrc`, removed `"prettier"` from root `package.json` and
+      `packages/r3bl-theme/package.json`, and migrated `build.sh` and `r3bl-theme` build
+      scripts to standalone `oxfmt`
+    - Updated `install.sh` to auto-purge `esbenp.prettier-vscode` alongside
+      `nicholashsiang.vscode-opened-editors`
+
 ## [2026-12-20] - Update Extension Icons to Canonical R3BL Cube Logo
 
 ### Package Versions

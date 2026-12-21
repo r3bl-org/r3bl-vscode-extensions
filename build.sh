@@ -15,6 +15,7 @@ ALL_EXTENSIONS=(
     "r3bl-copy-selection-path-and-range"
     "r3bl-fuzzy-search"
     "r3bl-opened-editors"
+    "r3bl-formatter"
     "r3bl-extension-pack"
 )
 
@@ -60,6 +61,7 @@ declare -A EXT_VERSIONS=(
     ["r3bl-copy-selection-path-and-range"]="${COPY_SELECTION_VERSION}"
     ["r3bl-fuzzy-search"]="${FUZZY_SEARCH_VERSION}"
     ["r3bl-opened-editors"]="${OPENED_EDITORS_VERSION}"
+    ["r3bl-formatter"]="${FORMATTER_VERSION}"
     ["r3bl-extension-pack"]="${EXTENSION_PACK_VERSION}"
 )
 
@@ -163,6 +165,16 @@ build_extension() {
             cleanup_old_versions "r3bl-opened-editors" "$ver" "."
             cd ../..
             ;;
+        r3bl-formatter)
+            echo -e "${BLUE}Building R3BL Formatter...${NC}"
+            cd packages/r3bl-formatter
+            [ ! -d "node_modules" ] && [ ! -d "../../node_modules" ] && npm install
+            npm run build
+            npm test
+            npx --no vsce package --no-dependencies --skip-license
+            cleanup_old_versions "r3bl-formatter" "$ver" "."
+            cd ../..
+            ;;
         r3bl-extension-pack)
             echo -e "${BLUE}Building R3BL Extension Pack...${NC}"
             cd packages/r3bl-extension-pack
@@ -179,15 +191,15 @@ build_extension() {
 
 # Pre-build formatting and dependencies
 if [ "$BUILD_ALL" = true ]; then
-    echo -e "${BLUE}Formatting code with Prettier...${NC}"
-    npm run format
+    echo -e "${BLUE}Formatting code with oxfmt...${NC}"
+    "$OXFMT_BIN" --config .prettierrc --write "**/*.{ts,js,json,md}"
 
     echo -e "${BLUE}Installing dependencies...${NC}"
     npm install
 else
-    echo -e "${BLUE}Formatting target extension code with Prettier...${NC}"
+    echo -e "${BLUE}Formatting target extension code with oxfmt...${NC}"
     for ext in "${TARGET_EXTENSIONS[@]}"; do
-        npx prettier --write "packages/${ext}/**/*.{ts,js,json,md}" 2>/dev/null || true
+        "$OXFMT_BIN" --config .prettierrc --write "packages/${ext}/**/*.{ts,js,json,md}" 2>/dev/null || true
     done
 fi
 
