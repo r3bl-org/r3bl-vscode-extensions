@@ -17,7 +17,7 @@
         "line numbers",
         "clipboard"
     ],
-    "icon": "r3bl-cube-logo.png",
+    "icon": "r3bl-logo-cube-with-white-inner-outline.png",
     "galleryBanner": {
         "color": "#3C3B6E",
         "theme": "dark"
@@ -29,7 +29,7 @@
     },
     "publisher": "R3BL",
     "preview": false,
-    "version": "1.5.1",
+    "version": "1.5.2",
     "engines": {
         "vscode": "^1.95.0"
     },

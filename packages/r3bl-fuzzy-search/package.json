@@ -2,7 +2,7 @@
     "name": "r3bl-fuzzy-search",
     "displayName": "R3BL Fuzzy Search",
     "description": "Interactive fuzzy search powered by fzf/ripgrep and an integrated Git Diff Search Editor for reviewing git changes and recent commits.",
-    "version": "1.4.5",
+    "version": "1.4.6",
     "publisher": "R3BL",
     "license": "MIT",
     "engines": {
@@ -18,7 +18,7 @@
         "vscode",
         "fuzzy"
     ],
-    "icon": "r3bl-cube-logo.png",
+    "icon": "r3bl-logo-cube-with-white-inner-outline.png",
     "repository": {
         "type": "git",
         "url": "https://github.com/r3bl-org/r3bl-open-core"

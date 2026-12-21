@@ -13,7 +13,7 @@
         "gpl",
         "legal"
     ],
-    "icon": "r3bl-cube-logo.png",
+    "icon": "r3bl-logo-cube-with-white-inner-outline.png",
     "galleryBanner": {
         "color": "#3C3B6E",
         "theme": "dark"
@@ -25,7 +25,7 @@
     },
     "publisher": "R3BL",
     "preview": false,
-    "version": "1.3.5",
+    "version": "1.3.6",
     "engines": {
         "vscode": "^1.95.0"
     },

@@ -80,7 +80,10 @@ export class SearchPanel {
         )
 
         // Set the webview icon to match the extension
-        panel.iconPath = vscode.Uri.joinPath(extensionUri, "r3bl-cube-logo.png")
+        panel.iconPath = vscode.Uri.joinPath(
+            extensionUri,
+            "r3bl-logo-cube-with-white-inner-outline.png",
+        )
 
         // Explicitly set the title (might help with window title bar)
         panel.title = "R3BL Fuzzy Search"

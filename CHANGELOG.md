@@ -5,6 +5,33 @@ All notable changes to the R3BL VSCode Extensions will be documented in this fil
 The format is based on [Keep a Changelog](http://keepachangelog.com/) and this project
 adheres to [Semantic Versioning](http://semver.org/).
 
+## [2026-12-20] - Update Extension Icons to Canonical R3BL Cube Logo
+
+### Package Versions
+
+- **R3BL Shared**: 1.0.2 → 1.0.3
+- **R3BL Theme**: 1.1.7 → 1.1.8
+- **R3BL Auto Insert Copyright**: 1.3.5 → 1.3.6
+- **R3BL Semantic Config**: 1.5.0 → 1.5.1
+- **R3BL Task Management**: 1.8.0 → 1.8.1
+- **R3BL Copy Selection Path and Range**: 1.5.1 → 1.5.2
+- **R3BL Fuzzy Search**: 1.4.5 → 1.4.6
+- **R3BL Opened Editors**: 1.0.2 → 1.0.3
+- **R3BL Extension Pack**: 1.6.14 → 1.6.15
+
+### Changes
+
+- **All 9 Extensions**: Updated extension icon to the canonical
+  `r3bl-logo-cube-with-white-inner-outline.png` (`512×512`) for crisp visibility on both
+  light and dark themes across VS Code Marketplace, Open VSX, and IDE sidebars
+    - Replaced outdated `r3bl-cube-logo.png` (and unused
+      `packages/r3bl-theme/r3bl-cube-logo.svg`) with the synced canonical cube icon
+      featuring crisp `#ffffff` inner face seams and clean geometry
+    - Updated `packages/r3bl-fuzzy-search/src/searchPanel.ts` webview panel icon path to
+      `r3bl-logo-cube-with-white-inner-outline.png`
+    - Rewrote `packages/r3bl-theme/.vscodeignore` as a clean denylist excluding build,
+      test, and screenshot directories (`dist/`, `images/`, `src/`, `jest.config.js`)
+
 ## [2026-12-14] - Simplify Bundled Skills to Task-Management Tier Only
 
 ### Package Versions
