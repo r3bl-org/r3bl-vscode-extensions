@@ -136,6 +136,24 @@ UI.
 }
 ```
 
+### Recommended Fonts
+
+Pair the pack with [R3BL Patched Fonts](https://github.com/r3bl-org/r3bl-patched-fonts)
+(`Julia Nerd Font R3BL` and `Fantasque Sans Nerd Font R3BL`, SIL OFL 1.1) for aligned
+geometric shapes, full math/Unicode coverage, and complete Nerd Font icons in both the
+editor and integrated terminal:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/r3bl-org/r3bl-patched-fonts/main/install.sh | bash
+```
+
+```json
+{
+    "editor.fontFamily": "'Julia Nerd Font R3BL', monospace",
+    "terminal.integrated.fontFamily": "'Fantasque Sans Nerd Font R3BL', monospace"
+}
+```
+
 ### Feedback & UI (Shared)
 
 These settings apply to all R3BL extensions via the R3BL Shared service.

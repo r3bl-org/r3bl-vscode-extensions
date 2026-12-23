@@ -195,6 +195,36 @@ For the best experience (especially with rainbow brackets and active bracket gui
 }
 ```
 
+### Recommended Fonts
+
+Pair R3BL themes with our SIL OFL 1.1 compliant
+[R3BL Patched Fonts](https://github.com/r3bl-org/r3bl-patched-fonts) (Standard, Mono, and
+Propo Nerd Font variants):
+
+- **`Julia Nerd Font R3BL`** — All 14 TrueType styles of JuliaMono patched with official
+  Nerd Font glyphs (`--complete --careful`), preserving rich math, scientific, and Unicode
+  coverage.
+- **`Fantasque Sans Nerd Font R3BL`** — Fantasque Sans Mono Nerd Font patched with all 63
+  Unicode Geometric Shapes (`U+25A0..U+25FF`, e.g., `► ◄ ▲ ▼ ◆ ■ ●`) locked to Fantasque's
+  exact monospaced cell width so editors and terminals never clip or misalign.
+
+Install on Linux or macOS with one command (or download zips for Windows from
+[GitHub Releases](https://github.com/r3bl-org/r3bl-patched-fonts/releases/latest)):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/r3bl-org/r3bl-patched-fonts/main/install.sh | bash
+```
+
+Then configure your `settings.json`:
+
+```json
+{
+    "editor.fontFamily": "'Julia Nerd Font R3BL', monospace",
+    "editor.fontLigatures": true,
+    "terminal.integrated.fontFamily": "'Fantasque Sans Nerd Font R3BL', monospace"
+}
+```
+
 ## Optimized For
 
 ### Primary Languages

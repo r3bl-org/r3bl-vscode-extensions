@@ -20,6 +20,17 @@ code --install-extension R3BL.r3bl-extension-pack
 
 Or search for "R3BL Extension Pack" in the VS Code Marketplace.
 
+### Recommended Fonts
+
+Pair R3BL extensions with
+[R3BL Patched Fonts](https://github.com/r3bl-org/r3bl-patched-fonts)
+(`Julia Nerd Font R3BL` and `Fantasque Sans Nerd Font R3BL` — SIL OFL 1.1 Nerd Fonts with
+aligned geometric shapes and full math/Unicode coverage):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/r3bl-org/r3bl-patched-fonts/main/install.sh | bash
+```
+
 ## Extensions
 
 ### R3BL Extension Pack (Recommended)

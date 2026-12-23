@@ -5,6 +5,22 @@ All notable changes to the R3BL VSCode Extensions will be documented in this fil
 The format is based on [Keep a Changelog](http://keepachangelog.com/) and this project
 adheres to [Semantic Versioning](http://semver.org/).
 
+## [2026-12-23] - Recommend R3BL Patched Fonts in Theme & Extension Pack Docs
+
+### Package Versions
+
+- **R3BL Theme**: 1.1.8 → 1.1.9
+- **R3BL Extension Pack**: 1.7.0 → 1.7.1
+
+### Changes
+
+- **R3BL Theme 1.1.9**: Added `### Recommended Fonts` section to README recommending
+  [R3BL Patched Fonts](https://github.com/r3bl-org/r3bl-patched-fonts)
+  (`Julia Nerd Font R3BL` and `Fantasque Sans Nerd Font R3BL`, SIL OFL 1.1) with one-line
+  Linux/macOS installer and `settings.json` font configuration snippet
+- **R3BL Extension Pack 1.7.1**: Added `### Recommended Fonts` section to extension pack
+  and repository READMEs linking `r3bl-org/r3bl-patched-fonts`
+
 ## [2026-12-21] - Add R3BL Formatter & Migrate Off npm Prettier
 
 ### Package Versions
