@@ -115,7 +115,12 @@ import * as vscode from "vscode"
 import * as path from "path"
 import { showStatusBarMessage } from "r3bl-common-code"
 import { TabInfo, TaskSpace, TaskSpaceStorage } from "./types"
-import { Storage } from "./storage"
+import {
+    CURRENT_STORAGE_VERSION,
+    Storage,
+    getTaskFileName,
+    normalizeTaskFileName,
+} from "./storage"
 import {
     TaskStackState,
     StackTransition,
@@ -139,6 +144,8 @@ export const EXCLUDED_TASK_DIR_FILES: readonly string[] = ["AGENTS.md", "README.
 export function isExcludedTaskDirFile(filePathOrName: string): boolean {
     return EXCLUDED_TASK_DIR_FILES.includes(path.basename(filePathOrName))
 }
+
+export { getTaskFileName, normalizeTaskFileName }
 
 export class TaskSpaceManager {
     private storage: Storage
@@ -174,7 +181,7 @@ export class TaskSpaceManager {
         this.storage = new Storage(context)
         this.onTaskSpaceDeleted = onTaskSpaceDeleted
         this.data = {
-            version: "6.0",
+            version: CURRENT_STORAGE_VERSION,
             taskSpaces: [],
             taskSpaceStackIds: [],
         }
@@ -334,51 +341,71 @@ export class TaskSpaceManager {
     }
 
     /**
-     * Create a new task space.
-     * In Dashboard Workflow, every task space MUST have an associated .md file.
-     * If taskFile is not provided, one will be automatically generated.
-     * @param name - Name of the task space
-     * @param taskFile - Optional relative path to task file
+     * Create a new task space backed 1:1 by a `task/*.md` file.
+     *
+     * @param taskFileOrName - Relative path (`"task/foo.md"`) or filename (`"foo.md"` / `"foo"`)
      * @param setAsActive - If true, sets this as the active task space immediately
      * @param tabs - Optional tabs to initialize with. If not provided, uses currently open tabs.
+     * @param options - Optional flags (`createFileIfMissing` defaults to `true`)
      */
     async createTaskSpace(
-        name: string,
-        taskFile?: string,
+        taskFileOrName: string,
         setAsActive: boolean = false,
         tabs?: TabInfo[],
+        options?: { createFileIfMissing?: boolean },
     ): Promise<TaskSpace> {
-        // Validate name is unique
-        if (this.data.taskSpaces.some((ts) => ts.name === name)) {
-            throw new Error(`Task space "${name}" already exists`)
+        let taskFile: string
+        if (taskFileOrName.includes("/")) {
+            taskFile = taskFileOrName
+            if (isExcludedTaskDirFile(taskFile)) {
+                throw new Error(
+                    `File "${getTaskFileName(taskFile)}" is excluded from Task Spaces`,
+                )
+            }
+        } else {
+            const fileName = normalizeTaskFileName(taskFileOrName)
+            if (!fileName) {
+                throw new Error("Task filename cannot be empty")
+            }
+            if (isExcludedTaskDirFile(fileName)) {
+                throw new Error(`File "${fileName}" is excluded from Task Spaces`)
+            }
+            taskFile = `task/${fileName}`
         }
 
-        const workspaceFolder = this.getWorkspaceFolder()
+        // Validate taskFile is not already linked
+        if (this.hasLinkedTaskSpace(taskFile)) {
+            throw new Error(`Task space "${getTaskFileName(taskFile)}" already exists`)
+        }
 
-        // Ensure taskFile exists (1:1 mapping)
-        if (!taskFile && workspaceFolder) {
-            const safeName = name.toLowerCase().replace(/[^a-z0-9]/g, "_")
-            let fileName = `task_${safeName}.md`
-            taskFile = `task/${fileName}`
-            let fileUri = vscode.Uri.joinPath(workspaceFolder.uri, taskFile)
-
-            // Handle filename collisions
-            let counter = 1
-            while (true) {
-                try {
-                    await vscode.workspace.fs.stat(fileUri)
-                    counter++
-                    fileName = `task_${safeName}_${counter}.md`
-                    taskFile = `task/${fileName}`
-                    fileUri = vscode.Uri.joinPath(workspaceFolder.uri, taskFile)
-                } catch {
-                    break
-                }
+        const createFileIfMissing = options?.createFileIfMissing ?? true
+        if (createFileIfMissing) {
+            const workspaceFolder = this.getWorkspaceFolder()
+            if (!workspaceFolder) {
+                throw new Error("Cannot create task space: no workspace folder open")
             }
 
-            // Write initial content
-            const content = `# ${name}\n\n- [ ] Task created via Dashboard Workflow\n`
-            await vscode.workspace.fs.writeFile(fileUri, Buffer.from(content, "utf8"))
+            const fileUri = vscode.Uri.joinPath(workspaceFolder.uri, taskFile)
+            let fileExists = false
+            try {
+                await vscode.workspace.fs.stat(fileUri)
+                fileExists = true
+            } catch {
+                fileExists = false
+            }
+
+            if (!fileExists) {
+                const taskDir = vscode.Uri.joinPath(
+                    workspaceFolder.uri,
+                    path.posix.dirname(taskFile),
+                )
+                try {
+                    await vscode.workspace.fs.createDirectory(taskDir)
+                } catch {}
+
+                const content = `# ${getTaskFileName(taskFile)}\n\n- [ ] Task created via Dashboard Workflow\n`
+                await vscode.workspace.fs.writeFile(fileUri, Buffer.from(content, "utf8"))
+            }
         }
 
         const finalTabs = tabs ?? (await this.getCurrentOpenTabs())
@@ -389,7 +416,6 @@ export class TaskSpaceManager {
         }
 
         const taskSpace: TaskSpace = {
-            name,
             id: randomUUID(),
             tabs: finalTabs,
             taskFile,
@@ -682,15 +708,12 @@ export class TaskSpaceManager {
      * Explicitly push the current active task space onto the Task Stack and start a clean
      * new subtask containing only its `task/*.md` file (no tab bleed from the caller).
      */
-    async pushNewSubtask(name: string, taskFile?: string): Promise<TaskSpace> {
-        if (this.data.taskSpaces.some((ts) => ts.name === name)) {
-            throw new Error(`Task space "${name}" already exists`)
-        }
-
-        const newSpace = await this.createTaskSpace(name, taskFile, false, [])
-        if (newSpace.taskFile) {
-            newSpace.tabs = [{ path: newSpace.taskFile, isPinned: true }]
-        }
+    async pushNewSubtask(
+        taskFileOrName: string,
+        options?: { createFileIfMissing?: boolean },
+    ): Promise<TaskSpace> {
+        const newSpace = await this.createTaskSpace(taskFileOrName, false, [], options)
+        newSpace.tabs = [{ path: newSpace.taskFile, isPinned: true }]
 
         const tr = transitionStack(
             this.getStackState(),
@@ -829,11 +852,8 @@ export class TaskSpaceManager {
         // Skip if in pending/ or done/ (should be handled by watcher pattern, but double check)
         if (taskFile.includes("/pending/") || taskFile.includes("/done/")) return
 
-        const fileName = path.basename(taskFile, ".md")
-        const name = fileName.replace(/^task_/, "").replace(/_/g, " ")
-
         // Create the task space with NO tabs (empty) so it appears in Available Task Spaces
-        await this.createTaskSpace(name, taskFile, false, [])
+        await this.createTaskSpace(taskFile, false, [], { createFileIfMissing: false })
     }
 
     /**
@@ -878,21 +898,91 @@ export class TaskSpaceManager {
     }
 
     /**
-     * Rename a task space
+     * Rename a task space by renaming its underlying `task/*.md` file on disk.
+     * Updates in-memory `taskFile` + open tab references before invoking `fs.rename`
+     * (rolling back on error) so `onDidDelete`/`onDidCreate` file watchers stay no-ops.
      */
-    async renameTaskSpace(id: string, newName: string): Promise<void> {
+    async renameTaskSpace(id: string, newFileNameInput: string): Promise<string> {
         const taskSpace = this.data.taskSpaces.find((ts) => ts.id === id)
         if (!taskSpace) {
             throw new Error("Task space not found")
         }
 
-        // Validate new name is unique
-        if (this.data.taskSpaces.some((ts) => ts.name === newName && ts.id !== id)) {
-            throw new Error(`Task space "${newName}" already exists`)
+        const workspaceFolder = this.getWorkspaceFolder()
+        if (!workspaceFolder) {
+            throw new Error("Cannot rename task space: no workspace folder open")
         }
 
-        taskSpace.name = newName
+        const newFileName = normalizeTaskFileName(newFileNameInput)
+        if (!newFileName) {
+            throw new Error("Task filename cannot be empty")
+        }
+        if (isExcludedTaskDirFile(newFileName)) {
+            throw new Error(`File "${newFileName}" is excluded from Task Spaces`)
+        }
+
+        const oldTaskFile = taskSpace.taskFile
+        const dir = path.posix.dirname(oldTaskFile)
+        const newTaskFile = dir === "." ? newFileName : `${dir}/${newFileName}`
+
+        if (newTaskFile === oldTaskFile) {
+            return newFileName
+        }
+
+        if (this.hasLinkedTaskSpace(newTaskFile)) {
+            throw new Error(`Task space "${newFileName}" already exists`)
+        }
+
+        const oldUri = vscode.Uri.joinPath(workspaceFolder.uri, oldTaskFile)
+        const newUri = vscode.Uri.joinPath(workspaceFolder.uri, newTaskFile)
+
+        // Prevent clobbering an existing unlinked file on disk
+        let targetExists = false
+        try {
+            await vscode.workspace.fs.stat(newUri)
+            targetExists = true
+        } catch {
+            targetExists = false
+        }
+        if (targetExists) {
+            throw new Error(`File "${newFileName}" already exists`)
+        }
+
+        // Snapshot for rollback if fs.rename fails
+        const snapshot = this.data.taskSpaces.map((ts) => ({
+            ts,
+            taskFile: ts.taskFile,
+            tabs: ts.tabs.map((t) => ({ ...t })),
+            activeTab: ts.activeTab,
+        }))
+
+        // Update in-memory references BEFORE renaming on disk so file watcher
+        // onDidDelete(oldTaskFile) and onDidCreate(newTaskFile) are both safe no-ops
+        taskSpace.taskFile = newTaskFile
+        for (const ts of this.data.taskSpaces) {
+            for (const tab of ts.tabs) {
+                if (tab.path === oldTaskFile) {
+                    tab.path = newTaskFile
+                }
+            }
+            if (ts.activeTab === oldTaskFile) {
+                ts.activeTab = newTaskFile
+            }
+        }
+
+        try {
+            await vscode.workspace.fs.rename(oldUri, newUri, { overwrite: false })
+        } catch (error) {
+            for (const entry of snapshot) {
+                entry.ts.taskFile = entry.taskFile
+                entry.ts.tabs = entry.tabs
+                entry.ts.activeTab = entry.activeTab
+            }
+            throw error
+        }
+
         await this.save()
+        return newFileName
     }
 
     /**

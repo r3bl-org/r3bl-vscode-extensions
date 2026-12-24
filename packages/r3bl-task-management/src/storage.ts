@@ -1,17 +1,42 @@
 // Copyright (c) 2024-2025 R3BL LLC. Licensed under MIT License.
 
 import * as vscode from "vscode"
-import { TabInfo, TaskSpaceStorage } from "./types"
+import * as path from "path"
+import { TabInfo, TaskSpace, TaskSpaceStorage } from "./types"
 
 const STORAGE_FILE = ".vscode/task-spaces.json"
-const CURRENT_VERSION = "6.0"
+export const CURRENT_STORAGE_VERSION = "7.0"
+
+/**
+ * Return the exact filename for a Task Space (e.g., `"task/task_release_0_8_0_plan.md"`
+ * -> `"task_release_0_8_0_plan.md"`). Used everywhere as the UI display text.
+ */
+export function getTaskFileName(taskFile: string): string {
+    return path.basename(taskFile)
+}
+
+/**
+ * Normalize user-supplied task filename input into a safe `.md` filename
+ * (e.g., `"task_feature"` or `"task_feature.md"` -> `"task_feature.md"`).
+ * Preserves letters, digits, `_`, `-`, and `.`; replaces whitespace/unsafe chars with `_`.
+ * Returns `""` when no valid filename can be derived.
+ */
+export function normalizeTaskFileName(input: string): string {
+    const trimmed = input.trim()
+    const stem = trimmed.endsWith(".md") ? trimmed.slice(0, -3) : trimmed
+    const sanitized = stem.replace(/[^a-zA-Z0-9._-]+/g, "_").replace(/^_+|_+$/g, "")
+    if (!sanitized || sanitized === "." || sanitized === "..") {
+        return ""
+    }
+    return `${sanitized}.md`
+}
 
 /**
  * Manages task space storage using a split architecture:
  *
  * 1. Task Space Definitions (.vscode/task-spaces.json):
  *    - Stored in workspace files (can be version controlled)
- *    - Contains: name, id, tabs, taskFile, activeTab, createdAt
+ *    - Contains: id, taskFile, tabs, activeTab, createdAt
  *    - Only changes when spaces are created/deleted/renamed
  *
  * 2. Per-Instance State (VSCode Workspace State):
@@ -180,7 +205,7 @@ export class Storage {
      */
     private createEmptyStorage(): TaskSpaceStorage {
         return {
-            version: CURRENT_VERSION,
+            version: CURRENT_STORAGE_VERSION,
             taskSpaces: [],
             taskSpaceStackIds: [],
         }
@@ -284,7 +309,25 @@ export class Storage {
             data.version = "6.0"
         }
 
-        if (data.version !== originalVersion) {
+        // Migrate from 6.0 to 7.0: Drop redundant `name` field (`taskFile` basename is
+        // the single source of truth) and ensure every task space has a `taskFile`.
+        if (data.version === "6.0") {
+            await this.ensureTaskFilesExist(data.taskSpaces)
+            data.version = "7.0"
+        }
+
+        // Scrub legacy `name` key if still present (handles v6.0 -> v7.0 and any
+        // pre-release v7.0 files that still stored `name`).
+        let scrubbedLegacyName = false
+        for (const ts of data.taskSpaces) {
+            const legacy = ts as TaskSpace & { name?: string }
+            if ("name" in legacy) {
+                delete legacy.name
+                scrubbedLegacyName = true
+            }
+        }
+
+        if (data.version !== originalVersion || scrubbedLegacyName) {
             this._migrationOccurred = true
         }
 
@@ -309,8 +352,9 @@ export class Storage {
 
         for (const ts of taskSpaces) {
             if (!ts.taskFile) {
-                // Create a basic filename from the task space name
-                const safeName = ts.name.toLowerCase().replace(/[^a-z0-9]/g, "_")
+                // Create a basic filename from legacy name or task ID
+                const rawLabel: string = ts.name || ts.id || "task"
+                const safeName = rawLabel.toLowerCase().replace(/[^a-z0-9]/g, "_")
                 let fileName = `task_${safeName}.md`
                 let taskFile = `task/${fileName}`
                 let fileUri = vscode.Uri.joinPath(workspaceFolder.uri, taskFile)
@@ -331,7 +375,7 @@ export class Storage {
                 }
 
                 // Write initial content
-                const content = `# ${ts.name}\n\n- [ ] Task migrated to Dashboard Workflow\n`
+                const content = `# ${rawLabel}\n\n- [ ] Task migrated to Dashboard Workflow\n`
                 await vscode.workspace.fs.writeFile(fileUri, Buffer.from(content, "utf8"))
 
                 // Link the file

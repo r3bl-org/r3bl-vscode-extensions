@@ -1,11 +1,19 @@
 // Copyright (c) 2024-2025 R3BL LLC. Licensed under MIT License.
 
 import * as vscode from "vscode"
-import * as path from "path"
 import { showStatusBarMessage } from "r3bl-common-code"
 import { TaskSpace } from "./types"
-import { TaskSpaceManager, isExcludedTaskDirFile } from "./taskSpaceManager"
+import {
+    TaskSpaceManager,
+    getTaskFileName,
+    isExcludedTaskDirFile,
+    normalizeTaskFileName,
+} from "./taskSpaceManager"
 import { syncCodingAgentSkillsOnTaskCreation } from "./codingAgentIntegration"
+
+function formatTabCount(count: number): string {
+    return `${count} ${count === 1 ? "tab" : "tabs"}`
+}
 
 interface TaskSpaceQuickPickItem extends vscode.QuickPickItem {
     taskSpace?: TaskSpace
@@ -40,8 +48,12 @@ export async function showTaskSpacesDialog(
             const parentId =
                 stackState.pausedTaskSpaceIds[stackState.pausedTaskSpaceIds.length - 1]
             const parentSpace = manager.getTaskSpaceById(parentId)
-            const headName = headSpace?.name ?? "current task"
-            const parentName = parentSpace?.name ?? "parent task"
+            const headName = headSpace
+                ? getTaskFileName(headSpace.taskFile)
+                : "current task"
+            const parentName = parentSpace
+                ? getTaskFileName(parentSpace.taskFile)
+                : "parent task"
 
             items.push({
                 label: "Actions",
@@ -109,7 +121,12 @@ export async function showTaskSpacesDialog(
 
         case "browsing-stack": {
             const headSpace = manager.getTaskSpaceById(stackState.headTaskSpaceId)
-            const headName = headSpace?.name ?? "stack head"
+            const headName = headSpace
+                ? getTaskFileName(headSpace.taskFile)
+                : "stack head"
+            const activeName = activeTaskSpace
+                ? getTaskFileName(activeTaskSpace.taskFile)
+                : undefined
 
             items.push({
                 label: "Actions",
@@ -127,21 +144,21 @@ export async function showTaskSpacesDialog(
             })
             if (headSpace) {
                 items.push({
-                    label: `$(layers) Resume Stack Head: ${headSpace.name}`,
-                    description: activeTaskSpace
-                        ? `Save "${activeTaskSpace.name}" & return to stack head (Alt+Shift+J)`
+                    label: `$(layers) Resume Stack Head: ${headName}`,
+                    description: activeName
+                        ? `Save "${activeName}" & return to stack head (Alt+Shift+J)`
                         : "Return to stack head (Alt+Shift+J)",
                     action: "pop",
                 })
             }
-            if (activeTaskSpace) {
+            if (activeName) {
                 items.push({
-                    label: `$(check) Finish Current Task: ${activeTaskSpace.name}`,
+                    label: `$(check) Finish Current Task: ${activeName}`,
                     description: `Archive frame & return to "${headName}" (Alt+Shift+F)`,
                     action: "finish",
                 })
                 items.push({
-                    label: `$(close) Close Current Task Space: ${activeTaskSpace.name}`,
+                    label: `$(close) Close Current Task Space: ${activeName}`,
                     description: "Save and close tabs (parks stack) (Alt+Shift+C)",
                     action: "close",
                 })
@@ -188,7 +205,12 @@ export async function showTaskSpacesDialog(
 
         case "parked": {
             const headSpace = manager.getTaskSpaceById(stackState.headTaskSpaceId)
-            const headName = headSpace?.name ?? "stack head"
+            const headName = headSpace
+                ? getTaskFileName(headSpace.taskFile)
+                : "stack head"
+            const activeName = activeTaskSpace
+                ? getTaskFileName(activeTaskSpace.taskFile)
+                : undefined
 
             items.push({
                 label: "Actions",
@@ -201,29 +223,29 @@ export async function showTaskSpacesDialog(
             })
             items.push({
                 label: "$(layers) Push New Subtask",
-                description: activeTaskSpace
-                    ? `Start clean & push "${activeTaskSpace.name}" onto stack above "${headName}"`
+                description: activeName
+                    ? `Start clean & push "${activeName}" onto stack above "${headName}"`
                     : `Start clean & push onto parked stack above "${headName}"`,
                 action: "push-new",
             })
             if (headSpace) {
                 items.push({
-                    label: `$(layers) Resume Parked Stack: ${headSpace.name}`,
-                    description: activeTaskSpace
-                        ? `Save "${activeTaskSpace.name}" & jump back to stack head (Alt+Shift+J)`
+                    label: `$(layers) Resume Parked Stack: ${headName}`,
+                    description: activeName
+                        ? `Save "${activeName}" & jump back to stack head (Alt+Shift+J)`
                         : "Jump back to parked stack head (Alt+Shift+J)",
                     action: "pop",
                 })
             }
-            if (activeTaskSpace) {
+            if (activeName) {
                 items.push({
-                    label: `$(check) Finish Current Task: ${activeTaskSpace.name}`,
+                    label: `$(check) Finish Current Task: ${activeName}`,
                     description:
                         "Archive task & close tabs (parked stack preserved) (Alt+Shift+F)",
                     action: "finish",
                 })
                 items.push({
-                    label: `$(close) Close Current Task Space: ${activeTaskSpace.name}`,
+                    label: `$(close) Close Current Task Space: ${activeName}`,
                     description: "Save and close current task space tabs (Alt+Shift+C)",
                     action: "close",
                 })
@@ -288,18 +310,19 @@ export async function showTaskSpacesDialog(
                 action: "create",
             })
             if (activeTaskSpace) {
+                const activeName = getTaskFileName(activeTaskSpace.taskFile)
                 items.push({
                     label: "$(layers) Push New Subtask",
-                    description: `Start clean (only new .md) & push "${activeTaskSpace.name}" onto stack`,
+                    description: `Start clean (only new .md) & push "${activeName}" onto stack`,
                     action: "push-new",
                 })
                 items.push({
-                    label: `$(check) Finish Current Task: ${activeTaskSpace.name}`,
+                    label: `$(check) Finish Current Task: ${activeName}`,
                     description: "Archive task & close tabs (Alt+Shift+F)",
                     action: "finish",
                 })
                 items.push({
-                    label: `$(close) Close Current Task Space: ${activeTaskSpace.name}`,
+                    label: `$(close) Close Current Task Space: ${activeName}`,
                     description: "Save and close current task space tabs (Alt+Shift+C)",
                     action: "close",
                 })
@@ -414,7 +437,10 @@ export async function showTaskSpacesDialog(
             } else {
                 await manager.moveToBacklog(ts.id)
                 updateStatusBar(statusBar, manager)
-                showStatusBarMessage(`Moved "${ts.name}" to backlog`, "success")
+                showStatusBarMessage(
+                    `Moved "${getTaskFileName(ts.taskFile)}" to backlog`,
+                    "success",
+                )
                 await showTaskSpacesDialog(manager, statusBar, context)
             }
         }
@@ -453,15 +479,15 @@ export async function showPushTaskSpacePicker(
             isNewSubtask: true,
         },
         ...candidates.map((ts) => ({
-            label: `$(book) ${ts.name}`,
-            description: `${ts.tabs.length} tabs | ${ts.taskFile ? path.basename(ts.taskFile) : "No file linked"}`,
+            label: `$(book) ${getTaskFileName(ts.taskFile)}`,
+            description: formatTabCount(ts.tabs.length),
             taskSpace: ts,
         })),
     ]
 
     const selected = await vscode.window.showQuickPick(items, {
         placeHolder: activeTaskSpace
-            ? `Push onto stack (pausing "${activeTaskSpace.name}")`
+            ? `Push onto stack (pausing "${getTaskFileName(activeTaskSpace.taskFile)}")`
             : "Select a task space to open",
         matchOnDescription: true,
     })
@@ -508,8 +534,8 @@ function createStackOrActiveItem(
     buttons.push(...standardTaskButtons())
 
     return {
-        label: `${prefix}${ts.name}`,
-        description: `${ts.tabs.length} tabs | ${ts.taskFile ? path.basename(ts.taskFile) : "No file linked"}`,
+        label: `${prefix}${getTaskFileName(ts.taskFile)}`,
+        description: formatTabCount(ts.tabs.length),
         detail,
         taskSpace: ts,
         buttons,
@@ -531,8 +557,8 @@ function createAvailableTaskItem(
     buttons.push(...standardTaskButtons())
 
     return {
-        label: `$(book) ${ts.name}`,
-        description: `${ts.tabs.length} tabs | ${ts.taskFile ? path.basename(ts.taskFile) : "No file linked"}`,
+        label: `$(book) ${getTaskFileName(ts.taskFile)}`,
+        description: formatTabCount(ts.tabs.length),
         detail: `Last accessed: ${formatRelativeTime(lastAccessed || ts.createdAt)}`,
         taskSpace: ts,
         buttons,
@@ -552,19 +578,20 @@ async function handlePushTaskSpace(
     taskSpace: TaskSpace,
     statusBar: vscode.StatusBarItem,
 ): Promise<void> {
+    const fileName = getTaskFileName(taskSpace.taskFile)
     const isJoiningParkedStack =
         manager.getStackState().mode === "parked" &&
         manager.getActiveTaskSpaceId() === taskSpace.id
 
     if (!isJoiningParkedStack && manager.getActiveTaskSpaceId() === taskSpace.id) {
-        showStatusBarMessage(`Already in "${taskSpace.name}"`, "info")
+        showStatusBarMessage(`Already in "${fileName}"`, "info")
         return
     }
 
     await vscode.window.withProgress(
         {
             location: vscode.ProgressLocation.Notification,
-            title: `Pushing "${taskSpace.name}" onto stack...`,
+            title: `Pushing "${fileName}" onto stack...`,
             cancellable: false,
         },
         async () => {
@@ -573,8 +600,8 @@ async function handlePushTaskSpace(
                 updateStatusBar(statusBar, manager)
                 showStatusBarMessage(
                     isJoiningParkedStack
-                        ? `Pushed "${taskSpace.name}" onto parked stack (stack depth: ${getPausedCount(manager)})`
-                        : `Pushed to "${taskSpace.name}" (stack depth: ${getPausedCount(manager)})`,
+                        ? `Pushed "${fileName}" onto parked stack (stack depth: ${getPausedCount(manager)})`
+                        : `Pushed to "${fileName}" (stack depth: ${getPausedCount(manager)})`,
                     "success",
                 )
             } catch (error) {
@@ -585,84 +612,70 @@ async function handlePushTaskSpace(
 }
 
 /**
- * Shared prompt helper for collecting a unique task space name and optional task/*.md link.
+ * Shared prompt helper for choosing a new `task/<filename>.md` or linking an existing
+ * unlinked `task/*.md` file.
  */
-async function promptTaskSpaceDetails(
+async function promptTaskSpaceFile(
     manager: TaskSpaceManager,
     namePrompt: string,
-): Promise<{ name: string; taskFile?: string } | undefined> {
-    const name = await vscode.window.showInputBox({
+): Promise<{ taskFile: string; createFileIfMissing: boolean } | undefined> {
+    const unlinkedFiles = await manager.getUnlinkedTaskFiles()
+
+    if (unlinkedFiles.length > 0) {
+        const mode = await vscode.window.showQuickPick(
+            [
+                {
+                    label: "$(new-file) Create New Task File",
+                    description: "Create a new task/*.md file",
+                    mode: "new" as const,
+                },
+                {
+                    label: "$(file) Link Existing Task File",
+                    description: `${unlinkedFiles.length} unlinked file${unlinkedFiles.length === 1 ? "" : "s"} in task/`,
+                    mode: "link" as const,
+                },
+            ],
+            { placeHolder: "Create a new task file or link an existing one?" },
+        )
+
+        if (!mode) return undefined
+
+        if (mode.mode === "link") {
+            const selected = await vscode.window.showQuickPick(
+                unlinkedFiles.map((file) => ({
+                    label: `$(file) ${getTaskFileName(file)}`,
+                    description: file,
+                    taskFile: file,
+                })),
+                { placeHolder: "Select an existing task file to link" },
+            )
+            if (!selected) return undefined
+            return { taskFile: selected.taskFile, createFileIfMissing: false }
+        }
+    }
+
+    const input = await vscode.window.showInputBox({
         prompt: namePrompt,
-        placeHolder: "e.g., Feature: User Authentication",
+        placeHolder: "e.g., task_feature_auth.md or fix-bug.md",
         validateInput: (value) => {
-            if (!value || value.trim().length === 0) {
-                return "Task space name cannot be empty"
+            const fileName = normalizeTaskFileName(value)
+            if (!fileName) {
+                return "Enter a valid filename (e.g., task_feature_auth.md)"
             }
-
-            const taskSpaces = manager.getTaskSpaces()
-            if (taskSpaces.some((ts) => ts.name === value)) {
-                return `Task space "${value}" already exists`
+            if (isExcludedTaskDirFile(fileName)) {
+                return `"${fileName}" is excluded from Task Spaces`
             }
-
+            if (manager.hasLinkedTaskSpace(`task/${fileName}`)) {
+                return `Task space "${fileName}" already exists`
+            }
             return null
         },
     })
 
-    if (!name) {
-        return undefined
-    }
+    if (!input) return undefined
 
-    const linkTaskFile = await vscode.window.showQuickPick(
-        [
-            { label: "Yes", description: "Link a task/*.md file" },
-            { label: "No", description: "Create new task/*.md file automatically" },
-        ],
-        { placeHolder: "Link an existing task file?" },
-    )
-
-    let taskFile: string | undefined
-
-    if (linkTaskFile?.label === "Yes") {
-        const workspaceFolder = vscode.workspace.workspaceFolders?.[0]
-        if (workspaceFolder) {
-            const taskDir = vscode.Uri.joinPath(workspaceFolder.uri, "task")
-
-            try {
-                const files = await vscode.workspace.fs.readDirectory(taskDir)
-                const mdFiles = files
-                    .filter(
-                        ([fileName, type]) =>
-                            type === vscode.FileType.File &&
-                            fileName.endsWith(".md") &&
-                            !isExcludedTaskDirFile(fileName),
-                    )
-                    .map(([fileName]) => ({
-                        label: fileName,
-                        description: "task/" + fileName,
-                    }))
-
-                if (mdFiles.length > 0) {
-                    const selected = await vscode.window.showQuickPick(
-                        [
-                            { label: "None", description: "Auto-create task file" },
-                            ...mdFiles,
-                        ],
-                        { placeHolder: "Select a task file" },
-                    )
-
-                    if (selected && selected.label !== "None") {
-                        taskFile = "task/" + selected.label
-                    }
-                } else {
-                    showStatusBarMessage("No .md files in task/ directory", "info")
-                }
-            } catch {
-                showStatusBarMessage("task/ directory not found", "info")
-            }
-        }
-    }
-
-    return { name, taskFile }
+    const fileName = normalizeTaskFileName(input)
+    return { taskFile: `task/${fileName}`, createFileIfMissing: true }
 }
 
 /**
@@ -673,16 +686,24 @@ async function handleCreateTaskSpace(
     statusBar: vscode.StatusBarItem,
     context?: vscode.ExtensionContext,
 ): Promise<void> {
-    const details = await promptTaskSpaceDetails(manager, "Enter task space name")
+    const details = await promptTaskSpaceFile(
+        manager,
+        "Enter task filename (saved under task/)",
+    )
     if (!details) return
 
     try {
-        const taskSpace = await manager.createTaskSpace(details.name, details.taskFile)
+        const taskSpace = await manager.createTaskSpace(
+            details.taskFile,
+            false,
+            undefined,
+            { createFileIfMissing: details.createFileIfMissing },
+        )
         await manager.switchTaskSpace(taskSpace.id)
         updateStatusBar(statusBar, manager)
 
         showStatusBarMessage(
-            `Task space "${details.name}" created (${taskSpace.tabs.length} tabs)`,
+            `Task space "${getTaskFileName(taskSpace.taskFile)}" created (${formatTabCount(taskSpace.tabs.length)})`,
             "success",
         )
 
@@ -702,15 +723,20 @@ async function handlePushNewSubtask(
     statusBar: vscode.StatusBarItem,
     context?: vscode.ExtensionContext,
 ): Promise<void> {
-    const details = await promptTaskSpaceDetails(manager, "Enter subtask name")
+    const details = await promptTaskSpaceFile(
+        manager,
+        "Enter subtask filename (saved under task/)",
+    )
     if (!details) return
 
     try {
-        const subtask = await manager.pushNewSubtask(details.name, details.taskFile)
+        const subtask = await manager.pushNewSubtask(details.taskFile, {
+            createFileIfMissing: details.createFileIfMissing,
+        })
         updateStatusBar(statusBar, manager)
 
         showStatusBarMessage(
-            `Pushed clean subtask "${subtask.name}" (stack depth: ${getPausedCount(manager)})`,
+            `Pushed clean subtask "${getTaskFileName(subtask.taskFile)}" (stack depth: ${getPausedCount(manager)})`,
             "success",
         )
 
@@ -730,9 +756,11 @@ async function handleSwitchTaskSpace(
     taskSpace: TaskSpace,
     statusBar: vscode.StatusBarItem,
 ): Promise<void> {
+    const fileName = getTaskFileName(taskSpace.taskFile)
+
     // Check if already active
     if (manager.getActiveTaskSpaceId() === taskSpace.id) {
-        showStatusBarMessage(`Already in "${taskSpace.name}"`, "info")
+        showStatusBarMessage(`Already in "${fileName}"`, "info")
         return
     }
 
@@ -746,7 +774,7 @@ async function handleSwitchTaskSpace(
                 { label: "Yes", description: "Switch task space" },
                 { label: "No", description: "Cancel" },
             ],
-            { placeHolder: `Switch to task space "${taskSpace.name}"?` },
+            { placeHolder: `Switch to task space "${fileName}"?` },
         )
 
         if (confirm?.label !== "Yes") {
@@ -758,7 +786,7 @@ async function handleSwitchTaskSpace(
     await vscode.window.withProgress(
         {
             location: vscode.ProgressLocation.Notification,
-            title: `Switching to "${taskSpace.name}"...`,
+            title: `Switching to "${fileName}"...`,
             cancellable: false,
         },
         async (progress) => {
@@ -781,7 +809,7 @@ async function handleSwitchTaskSpace(
                           ? "Browsing stack frame"
                           : "Switched to"
                 showStatusBarMessage(
-                    `${actionVerb} "${taskSpace.name}" (${taskSpace.tabs.length} tabs)`,
+                    `${actionVerb} "${fileName}" (${formatTabCount(taskSpace.tabs.length)})`,
                     "success",
                 )
             } catch (error) {
@@ -799,91 +827,77 @@ async function handleDeleteTaskSpace(
     taskSpace: TaskSpace,
     statusBar: vscode.StatusBarItem,
 ): Promise<void> {
-    // Different dialog depending on whether there's a task file
-    if (taskSpace.taskFile) {
-        const message = `Delete task space "${taskSpace.name}"?\n\nThe associated file "${path.basename(taskSpace.taskFile)}" can be moved to task/done/ or left in place.\n\nThis cannot be undone.`
+    const fileName = getTaskFileName(taskSpace.taskFile)
+    const message = `Delete task space "${fileName}"?\n\n"${fileName}" can be moved to task/done/ or left in place.\n\nThis cannot be undone.`
 
-        const result = await vscode.window.showWarningMessage(
-            message,
-            { modal: true },
-            "Close without moving",
-            "Close and move",
-        )
+    const result = await vscode.window.showWarningMessage(
+        message,
+        { modal: true },
+        "Close without moving",
+        "Close and move",
+    )
 
-        if (!result) {
-            return // User cancelled
-        }
+    if (!result) {
+        return // User cancelled
+    }
 
-        const moveFile = result === "Close and move"
+    const moveFile = result === "Close and move"
 
-        try {
-            await manager.deleteTaskSpace(taskSpace.id, moveFile)
-            updateStatusBar(statusBar, manager)
-            showStatusBarMessage(`Task space "${taskSpace.name}" deleted`, "success")
-        } catch (error) {
-            showStatusBarMessage(`Failed to delete task space: ${error}`, "error")
-        }
-    } else {
-        // No task file - simple confirmation
-        const confirm = await vscode.window.showWarningMessage(
-            `Delete task space "${taskSpace.name}"? This cannot be undone.`,
-            { modal: true },
-            "Delete",
-        )
-
-        if (confirm !== "Delete") {
-            return
-        }
-
-        try {
-            await manager.deleteTaskSpace(taskSpace.id)
-            updateStatusBar(statusBar, manager)
-            showStatusBarMessage(`Task space "${taskSpace.name}" deleted`, "success")
-        } catch (error) {
-            showStatusBarMessage(`Failed to delete task space: ${error}`, "error")
-        }
+    try {
+        await manager.deleteTaskSpace(taskSpace.id, moveFile)
+        updateStatusBar(statusBar, manager)
+        showStatusBarMessage(`Task space "${fileName}" deleted`, "success")
+    } catch (error) {
+        showStatusBarMessage(`Failed to delete task space: ${error}`, "error")
     }
 }
 
 /**
- * Handle renaming a task space
+ * Handle renaming a task space (renames its underlying task/*.md file on disk)
  */
 async function handleRenameTaskSpace(
     manager: TaskSpaceManager,
     taskSpace: TaskSpace,
     statusBar: vscode.StatusBarItem,
 ): Promise<void> {
-    const newName = await vscode.window.showInputBox({
-        prompt: "Enter new task space name",
-        value: taskSpace.name,
-        placeHolder: taskSpace.name,
+    const currentFileName = getTaskFileName(taskSpace.taskFile)
+    const input = await vscode.window.showInputBox({
+        prompt: "Enter new task filename (renames file in task/)",
+        value: currentFileName,
+        placeHolder: currentFileName,
         validateInput: (value) => {
-            if (!value || value.trim().length === 0) {
-                return "Task space name cannot be empty"
+            const normalized = normalizeTaskFileName(value)
+            if (!normalized) {
+                return "Enter a valid filename (e.g., task_feature_auth.md)"
             }
-
-            // Check for duplicate names (excluding current task space)
-            const taskSpaces = manager.getTaskSpaces()
-            if (taskSpaces.some((ts) => ts.name === value && ts.id !== taskSpace.id)) {
-                return `Task space "${value}" already exists`
+            if (isExcludedTaskDirFile(normalized)) {
+                return `"${normalized}" is excluded from Task Spaces`
             }
-
+            if (
+                normalized !== currentFileName &&
+                manager.hasLinkedTaskSpace(`task/${normalized}`)
+            ) {
+                return `Task space "${normalized}" already exists`
+            }
             return null
         },
     })
 
-    if (!newName || newName === taskSpace.name) {
-        return // User cancelled or no change
+    if (!input) return
+
+    const normalized = normalizeTaskFileName(input)
+    if (!normalized || normalized === currentFileName) {
+        return // No change
     }
 
     try {
-        await manager.renameTaskSpace(taskSpace.id, newName)
+        const renamedFileName = await manager.renameTaskSpace(taskSpace.id, normalized)
 
         // Update status bar
         updateStatusBar(statusBar, manager)
 
         // Show confirmation
-        showStatusBarMessage(`Task space renamed to "${newName}"`, "success")
+        showStatusBarMessage(`Renamed task file to "${renamedFileName}"`, "success")
     } catch (error) {
         showStatusBarMessage(`Failed to rename task space: ${error}`, "error")
     }
@@ -909,13 +923,15 @@ export function updateStatusBar(
     const stackState = manager.getStackState()
     const stackChain = manager
         .getTaskStackSpaces()
-        .map((ts) => ts.name)
+        .map((ts) => getTaskFileName(ts.taskFile))
         .join(" → ")
 
     switch (stackState.mode) {
         case "on-stack": {
             const pausedCount = stackState.pausedTaskSpaceIds.length
-            const name = activeTaskSpace?.name ?? "Task"
+            const name = activeTaskSpace
+                ? getTaskFileName(activeTaskSpace.taskFile)
+                : "Task"
             const tabCount = activeTaskSpace?.tabs.length ?? 0
             statusBarItem.text = `$(layers) ${name} (${tabCount}) [stack: ${pausedCount}]`
             statusBarItem.backgroundColor = undefined
@@ -925,8 +941,10 @@ export function updateStatusBar(
         }
         case "browsing-stack": {
             const headSpace = manager.getTaskSpaceById(stackState.headTaskSpaceId)
-            const headName = headSpace?.name ?? "head"
-            const name = activeTaskSpace?.name ?? "Task"
+            const headName = headSpace ? getTaskFileName(headSpace.taskFile) : "head"
+            const name = activeTaskSpace
+                ? getTaskFileName(activeTaskSpace.taskFile)
+                : "Task"
             const tabCount = activeTaskSpace?.tabs.length ?? 0
             statusBarItem.text = `$(layers) ${name} (${tabCount}) [in stack · head: ${headName}]`
             statusBarItem.backgroundColor = undefined
@@ -936,12 +954,15 @@ export function updateStatusBar(
         }
         case "parked": {
             const headSpace = manager.getTaskSpaceById(stackState.headTaskSpaceId)
-            const parkedSuffix = headSpace ? ` [parked: ${headSpace.name}]` : ""
+            const parkedSuffix = headSpace
+                ? ` [parked: ${getTaskFileName(headSpace.taskFile)}]`
+                : ""
             const parkedTooltip = `\nParked Stack (bottom → head): ${stackChain}\nPress Alt+Shift+J to resume stack head`
             if (activeTaskSpace) {
-                statusBarItem.text = `$(book) ${activeTaskSpace.name} (${activeTaskSpace.tabs.length})${parkedSuffix}`
+                const activeName = getTaskFileName(activeTaskSpace.taskFile)
+                statusBarItem.text = `$(book) ${activeName} (${activeTaskSpace.tabs.length})${parkedSuffix}`
                 statusBarItem.backgroundColor = undefined
-                statusBarItem.tooltip = `Active (off-stack): ${activeTaskSpace.name}${parkedTooltip}\nClick to manage task spaces (Alt+Shift+T)`
+                statusBarItem.tooltip = `Active (off-stack): ${activeName}${parkedTooltip}\nClick to manage task spaces (Alt+Shift+T)`
             } else {
                 statusBarItem.text = `$(book) No Task Space${parkedSuffix}`
                 statusBarItem.backgroundColor = new vscode.ThemeColor(
@@ -954,9 +975,10 @@ export function updateStatusBar(
         }
         case "empty": {
             if (activeTaskSpace) {
-                statusBarItem.text = `$(book) ${activeTaskSpace.name} (${activeTaskSpace.tabs.length})`
+                const activeName = getTaskFileName(activeTaskSpace.taskFile)
+                statusBarItem.text = `$(book) ${activeName} (${activeTaskSpace.tabs.length})`
                 statusBarItem.backgroundColor = undefined
-                statusBarItem.tooltip = `Active: ${activeTaskSpace.name}\nClick to manage task spaces (Alt+Shift+T)`
+                statusBarItem.tooltip = `Active: ${activeName}\nClick to manage task spaces (Alt+Shift+T)`
             } else {
                 statusBarItem.text = "$(book) No Task Space"
                 statusBarItem.backgroundColor = new vscode.ThemeColor(

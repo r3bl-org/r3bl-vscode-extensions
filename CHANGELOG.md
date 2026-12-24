@@ -5,6 +5,33 @@ All notable changes to the R3BL VSCode Extensions will be documented in this fil
 The format is based on [Keep a Changelog](http://keepachangelog.com/) and this project
 adheres to [Semantic Versioning](http://semver.org/).
 
+## [2026-12-24] - Use Exact Task Filename as Single Source of Truth
+
+### Package Versions
+
+- **R3BL Task Management**: 1.8.1 → 1.8.2
+- **R3BL Extension Pack**: 1.7.1 → 1.7.2
+
+### Changes
+
+- **R3BL Task Management 1.8.2**: Eliminated divergence between task filenames and UI
+  display names by dropping `TaskSpace.name` and using `path.basename(taskFile)` directly
+  everywhere
+    - Removed `TaskSpace.name` from `types.ts` and made `taskFile: string` required; UI
+      labels, status bar, Jump Points, and prompts all display the exact `.md` filename
+      (e.g., `task_release_0_8_0_plan.md`) with zero string mangling
+    - Removed redundant `| <filename>.md` suffix from QuickPick descriptions and fixed
+      singular/plural tab counts (`1 tab` vs `2 tabs`)
+    - Updated `renameTaskSpace()` to rename the actual `task/*.md` file on disk and update
+      saved tab references atomically (watcher-safe with rollback on error)
+    - Simplified `createTaskSpaceFromFile()` and Dashboard creation flows to operate
+      directly on `task/*.md` filenames via `normalizeTaskFileName()` (preserving `-`,
+      `_`, `.` without forced `task_` prefixing)
+    - Added automatic `v6.0 → v7.0` migration in `Storage.migrateIfNeeded()` to scrub
+      legacy `"name"` fields from existing `.vscode/task-spaces.json` files
+- **R3BL Extension Pack 1.7.2**: Bumped extension pack version to include
+  `r3bl-task-management` 1.8.2
+
 ## [2026-12-23] - Recommend R3BL Patched Fonts in Theme & Extension Pack Docs
 
 ### Package Versions

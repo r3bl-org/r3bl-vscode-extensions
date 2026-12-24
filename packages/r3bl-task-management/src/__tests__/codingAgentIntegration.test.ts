@@ -17,7 +17,9 @@ import {
 import {
     EXCLUDED_TASK_DIR_FILES,
     TaskSpaceManager,
+    getTaskFileName,
     isExcludedTaskDirFile,
+    normalizeTaskFileName,
 } from "../taskSpaceManager"
 
 function createTempDir(prefix: string): string {
@@ -522,6 +524,41 @@ describe("task/ directory excluded files", () => {
         await manager.handleFileCreate("task/task_feature.md")
         expect(manager.getTaskSpaces()).toHaveLength(1)
         expect(manager.getTaskSpaces()[0].taskFile).toBe("task/task_feature.md")
+        expect(getTaskFileName(manager.getTaskSpaces()[0].taskFile)).toBe(
+            "task_feature.md",
+        )
+    })
+
+    it("uses exact filename as-is in getTaskFileName, normalizeTaskFileName, and handleFileCreate", async () => {
+        expect(getTaskFileName("task/task_release_0_8_0_plan.md")).toBe(
+            "task_release_0_8_0_plan.md",
+        )
+        expect(getTaskFileName("task/fix-isatty-logic.md")).toBe("fix-isatty-logic.md")
+        expect(getTaskFileName("task/prd_auth_v2.md")).toBe("prd_auth_v2.md")
+
+        expect(normalizeTaskFileName("task_release_0_8_0_plan")).toBe(
+            "task_release_0_8_0_plan.md",
+        )
+        expect(normalizeTaskFileName("task_release_0_8_0_plan.md")).toBe(
+            "task_release_0_8_0_plan.md",
+        )
+        expect(normalizeTaskFileName("fix-isatty-logic")).toBe("fix-isatty-logic.md")
+        expect(normalizeTaskFileName("release 0.8.0 plan")).toBe("release_0.8.0_plan.md")
+        expect(normalizeTaskFileName("   ")).toBe("")
+        expect(normalizeTaskFileName("..")).toBe("")
+
+        const manager = new TaskSpaceManager(createMockContext("/ext"))
+        await manager.handleFileCreate("task/task_release_0_8_0_plan.md")
+        await manager.handleFileCreate("task/release_0_8_0_plan.md")
+        await manager.handleFileCreate("task/fix-isatty-logic.md")
+
+        const spaces = manager.getTaskSpaces()
+        expect(spaces.map((s) => getTaskFileName(s.taskFile))).toEqual([
+            "task_release_0_8_0_plan.md",
+            "release_0_8_0_plan.md",
+            "fix-isatty-logic.md",
+        ])
+        expect("name" in spaces[0]).toBe(false)
     })
 })
 

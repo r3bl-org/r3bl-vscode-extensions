@@ -615,10 +615,9 @@ Synced across all editor instances opening the same project:
 
 ```json
 {
-    "version": "6.0",
+    "version": "7.0",
     "taskSpaces": [
         {
-            "name": "Feature: Authentication",
             "id": "uuid",
             "tabs": [
                 { "path": "src/auth.ts", "isPinned": true },
@@ -713,7 +712,7 @@ focus.
 - ✅ "Last accessed" sorting still works perfectly per-instance
 - ✅ Automatic cleanup when task spaces are deleted (no memory leaks)
 
-**Note:** `.vscode/task-spaces.json` automatically migrates `v1.0 → v6.0` and
+**Note:** `.vscode/task-spaces.json` automatically migrates `v1.0 → v7.0` and
 `.vscode/jump-points.json` automatically migrates `v1.0 / v2.0 → v3.0` on load.
 
 ### When Do Files Get Saved?

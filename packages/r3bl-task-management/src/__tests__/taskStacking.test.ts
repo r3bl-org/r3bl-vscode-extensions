@@ -50,26 +50,27 @@ describe("Storage v4.0 -> v5.0 migration", () => {
         mockFiles.clear()
     })
 
-    it("migrates v4.0 and v5.0 data to v6.0 taskSpaceStackIds and deletes legacy fields", async () => {
-        const taskA: TaskSpace = {
-            id: "task-a",
-            name: "Task A",
-            tabs: [],
-            createdAt: 100,
-        }
-        const taskB: TaskSpace = {
-            id: "task-b",
-            name: "Task B",
-            tabs: [],
-            createdAt: 200,
-        }
+    it("migrates v4.0 and v5.0 data to v7.0 taskSpaceStackIds, ensures taskFile, and deletes legacy fields", async () => {
         mockFiles.set(
             storagePath,
             Buffer.from(
                 JSON.stringify(
                     {
                         version: "4.0",
-                        taskSpaces: [taskA, taskB],
+                        taskSpaces: [
+                            {
+                                id: "task-a",
+                                name: "Task A",
+                                tabs: [],
+                                createdAt: 100,
+                            },
+                            {
+                                id: "task-b",
+                                name: "Task B",
+                                tabs: [],
+                                createdAt: 200,
+                            },
+                        ],
                         nextQueueIds: ["task-b"],
                         previousStackIds: ["task-a"],
                     },
@@ -84,14 +85,106 @@ describe("Storage v4.0 -> v5.0 migration", () => {
         const loaded = await storage.loadTaskSpaces()
 
         expect(storage.didMigrate()).toBe(true)
-        expect(loaded.version).toBe("6.0")
+        expect(loaded.version).toBe("7.0")
         expect(loaded.taskSpaceStackIds).toEqual(["task-a"])
+        expect(loaded.taskSpaces.map((ts) => ts.taskFile)).toEqual([
+            "task/task_task_a.md",
+            "task/task_task_b.md",
+        ])
+        for (const ts of loaded.taskSpaces) {
+            expect("name" in ts).toBe(false)
+        }
         expect(
             (loaded as unknown as Record<string, unknown>).nextQueueIds,
         ).toBeUndefined()
         expect(
             (loaded as unknown as Record<string, unknown>).previousStackIds,
         ).toBeUndefined()
+    })
+
+    it("migrates v6.0 and pre-release v7.0 data by scrubbing legacy `name` fields while preserving taskFile and stack", async () => {
+        mockFiles.set(
+            storagePath,
+            Buffer.from(
+                JSON.stringify(
+                    {
+                        version: "6.0",
+                        taskSpaces: [
+                            {
+                                id: "task-release",
+                                name: "release 0 8 0 plan",
+                                taskFile: "task/task_release_0_8_0_plan.md",
+                                tabs: [
+                                    {
+                                        path: "task/task_release_0_8_0_plan.md",
+                                        isPinned: true,
+                                    },
+                                ],
+                                createdAt: 100,
+                            },
+                            {
+                                id: "task-hyphen",
+                                name: "fix-isatty-logic",
+                                taskFile: "task/fix-isatty-logic.md",
+                                tabs: [],
+                                createdAt: 200,
+                            },
+                        ],
+                        taskSpaceStackIds: ["task-hyphen"],
+                    },
+                    null,
+                    2,
+                ),
+                "utf8",
+            ),
+        )
+
+        const storage = new Storage(createMockContext())
+        const loaded = await storage.loadTaskSpaces()
+
+        expect(storage.didMigrate()).toBe(true)
+        expect(loaded.version).toBe("7.0")
+        expect(loaded.taskSpaces.map((ts) => [ts.id, ts.taskFile])).toEqual([
+            ["task-release", "task/task_release_0_8_0_plan.md"],
+            ["task-hyphen", "task/fix-isatty-logic.md"],
+        ])
+        for (const ts of loaded.taskSpaces) {
+            expect("name" in ts).toBe(false)
+        }
+        expect(loaded.taskSpaceStackIds).toEqual(["task-hyphen"])
+
+        // Pre-release v7.0 files that still have `name` also get scrubbed once
+        mockFiles.set(
+            storagePath,
+            Buffer.from(
+                JSON.stringify(
+                    {
+                        version: "7.0",
+                        taskSpaces: [
+                            {
+                                id: "task-release",
+                                name: "task_release_0_8_0_plan",
+                                taskFile: "task/task_release_0_8_0_plan.md",
+                                tabs: [],
+                                createdAt: 100,
+                            },
+                        ],
+                        taskSpaceStackIds: [],
+                    },
+                    null,
+                    2,
+                ),
+                "utf8",
+            ),
+        )
+        const scrubbed = await storage.loadTaskSpaces()
+        expect(storage.didMigrate()).toBe(true)
+        expect("name" in scrubbed.taskSpaces[0]).toBe(false)
+
+        // Clean v7.0 files do not trigger migration
+        mockFiles.set(storagePath, Buffer.from(JSON.stringify(scrubbed, null, 2), "utf8"))
+        await storage.loadTaskSpaces()
+        expect(storage.didMigrate()).toBe(false)
     })
 })
 
@@ -140,10 +233,10 @@ describe("TaskSpaceManager explicit Call Stack & Parked Head", () => {
 
     it("parks stack with its head on flat switch, resumes via popTaskSpace or switchTaskSpace, and finishes off-stack tasks cleanly", async () => {
         setOpenTabs(["src/a.rs"])
-        const taskA = await manager.createTaskSpace("Task A", "task/a.md", true)
-        const taskB = await manager.createTaskSpace("Task B", "task/b.md", false, [])
+        const taskA = await manager.createTaskSpace("task/a.md", true)
+        const taskB = await manager.createTaskSpace("task/b.md", false, [])
         mockFiles.set("/repo/task/c.md", Buffer.from("# C", "utf8"))
-        const taskC = await manager.createTaskSpace("Task C", "task/c.md", false, [])
+        const taskC = await manager.createTaskSpace("task/c.md", false, [])
 
         // Push Task B onto Task A -> on-stack [A, B]
         await manager.pushTaskSpace(taskB.id)
@@ -206,12 +299,12 @@ describe("TaskSpaceManager explicit Call Stack & Parked Head", () => {
 
     it("pushTaskSpace saves outgoing tabs and pushes active task; pushNewSubtask works from on-stack and off-stack", async () => {
         setOpenTabs(["src/a.rs"])
-        const taskA = await manager.createTaskSpace("Task A", "task/a.md", true)
+        const taskA = await manager.createTaskSpace("task/a.md", true)
         expect(taskA.tabs.map((t) => t.path)).toEqual(["src/a.rs"])
 
         // Create clean subtask via pushNewSubtask
         mockFiles.set("/repo/task/subtask-b.md", Buffer.from("# Subtask B", "utf8"))
-        const subB = await manager.pushNewSubtask("Subtask B", "task/subtask-b.md")
+        const subB = await manager.pushNewSubtask("task/subtask-b.md")
 
         expect(manager.getActiveTaskSpaceId()).toBe(subB.id)
         expect(manager.getStackState()).toEqual({
@@ -223,9 +316,9 @@ describe("TaskSpaceManager explicit Call Stack & Parked Head", () => {
         expect(subB.tabs.map((t) => t.path)).toEqual(["task/subtask-b.md"])
 
         // Flat-switch to an off-stack Task C, then pushNewSubtask D -> appends C & D onto [A, subB]
-        const taskC = await manager.createTaskSpace("Task C", "task/c.md", true)
+        const taskC = await manager.createTaskSpace("task/c.md", true)
         expect(manager.getStackState().mode).toBe("parked")
-        const subD = await manager.pushNewSubtask("Subtask D", "task/subtask-d.md")
+        const subD = await manager.pushNewSubtask("task/subtask-d.md")
         expect(manager.getStackState()).toEqual({
             mode: "on-stack",
             headTaskSpaceId: subD.id,
@@ -235,8 +328,8 @@ describe("TaskSpaceManager explicit Call Stack & Parked Head", () => {
 
     it("createTaskSpace clones open tabs and does not push onto stack", async () => {
         setOpenTabs(["src/a.rs", "src/b.rs"])
-        const taskA = await manager.createTaskSpace("Task A", "task/a.md", true)
-        const taskB = await manager.createTaskSpace("Task B", "task/b.md", true)
+        const taskA = await manager.createTaskSpace("task/a.md", true)
+        const taskB = await manager.createTaskSpace("task/b.md", true)
 
         expect(manager.getActiveTaskSpaceId()).toBe(taskB.id)
         expect(taskB.tabs.map((t) => t.path)).toEqual(["src/a.rs", "src/b.rs"])
@@ -249,8 +342,8 @@ describe("TaskSpaceManager explicit Call Stack & Parked Head", () => {
 
     it("popTaskSpace pauses current task (stays available) and restores parent; empty stack closes tabs", async () => {
         setOpenTabs(["src/a.rs"])
-        const taskA = await manager.createTaskSpace("Task A", "task/a.md", true)
-        const taskB = await manager.pushNewSubtask("Task B", "task/b.md")
+        const taskA = await manager.createTaskSpace("task/a.md", true)
+        const taskB = await manager.pushNewSubtask("task/b.md")
         setOpenTabs(["src/b.rs"])
 
         const outcome = await manager.popTaskSpace()
@@ -283,9 +376,9 @@ describe("TaskSpaceManager explicit Call Stack & Parked Head", () => {
 
     it("finishCurrentTask archives, triggers jump-point cleanup callback, and pops stack or closes tabs", async () => {
         setOpenTabs(["src/a.rs"])
-        const taskA = await manager.createTaskSpace("Task A", "task/a.md", true)
+        const taskA = await manager.createTaskSpace("task/a.md", true)
         mockFiles.set("/repo/task/b.md", Buffer.from("# B", "utf8"))
-        const taskB = await manager.pushNewSubtask("Task B", "task/b.md")
+        const taskB = await manager.pushNewSubtask("task/b.md")
 
         const returnedTo = await manager.finishCurrentTask()
         expect(returnedTo?.id).toBe(taskA.id)
@@ -301,13 +394,73 @@ describe("TaskSpaceManager explicit Call Stack & Parked Head", () => {
         expect(manager.getActiveTaskSpaceId()).toBeUndefined()
         expect(vscode.window.tabGroups.all[0].tabs).toHaveLength(0)
 
-        // Persisted JSON must be v6.0 with taskSpaceStackIds and no legacy fields
+        // Persisted JSON must be v7.0 with taskSpaceStackIds and no legacy fields
         const persisted = JSON.parse(
             Buffer.from(mockFiles.get(storagePath)!).toString("utf8"),
         )
-        expect(persisted.version).toBe("6.0")
+        expect(persisted.version).toBe("7.0")
         expect(persisted.taskSpaceStackIds).toEqual([])
         expect(persisted.nextQueueIds).toBeUndefined()
         expect(persisted.previousStackIds).toBeUndefined()
+    })
+
+    it("renameTaskSpace renames the .md file on disk, updates tab refs, stays watcher-safe, and rolls back on failure", async () => {
+        mockFiles.set("/repo/task/old_name.md", Buffer.from("# Old", "utf8"))
+        const task = await manager.createTaskSpace("task/old_name.md", true, [
+            { path: "task/old_name.md", isPinned: true },
+            { path: "src/lib.rs", isPinned: false },
+        ])
+        task.activeTab = "task/old_name.md"
+
+        // Another space also has old_name.md open in its tabs
+        const other = await manager.createTaskSpace("task/other.md", false, [
+            { path: "task/old_name.md", isPinned: false },
+        ])
+
+        const renamed = await manager.renameTaskSpace(task.id, "new_name")
+        expect(renamed).toBe("new_name.md")
+        expect(mockFiles.has("/repo/task/old_name.md")).toBe(false)
+        expect(mockFiles.has("/repo/task/new_name.md")).toBe(true)
+        expect(manager.getTaskSpaceById(task.id)?.taskFile).toBe("task/new_name.md")
+        expect(manager.getTaskSpaceById(task.id)?.tabs.map((t) => t.path)).toEqual([
+            "task/new_name.md",
+            "src/lib.rs",
+        ])
+        expect(manager.getTaskSpaceById(task.id)?.activeTab).toBe("task/new_name.md")
+        expect(manager.getTaskSpaceById(other.id)?.tabs.map((t) => t.path)).toEqual([
+            "task/new_name.md",
+        ])
+
+        // Simulated watcher events fired by fs.rename must be safe no-ops
+        await manager.handleFileDelete("task/old_name.md")
+        await manager.handleFileCreate("task/new_name.md")
+        expect(manager.getTaskSpaces()).toHaveLength(2)
+        expect(manager.getTaskSpaceById(task.id)?.taskFile).toBe("task/new_name.md")
+
+        // Reject collisions with existing files on disk
+        mockFiles.set("/repo/task/taken.md", Buffer.from("# Taken", "utf8"))
+        await expect(manager.renameTaskSpace(task.id, "taken.md")).rejects.toThrow(
+            'File "taken.md" already exists',
+        )
+
+        // Roll back in-memory state if fs.rename throws
+        const origRename = vscode.workspace.fs.rename
+        vscode.workspace.fs.rename = async () => {
+            throw new Error("EACCES")
+        }
+        try {
+            await expect(manager.renameTaskSpace(task.id, "broken.md")).rejects.toThrow(
+                "EACCES",
+            )
+            expect(manager.getTaskSpaceById(task.id)?.taskFile).toBe("task/new_name.md")
+            expect(manager.getTaskSpaceById(task.id)?.tabs[0].path).toBe(
+                "task/new_name.md",
+            )
+            expect(manager.getTaskSpaceById(other.id)?.tabs[0].path).toBe(
+                "task/new_name.md",
+            )
+        } finally {
+            vscode.workspace.fs.rename = origRename
+        }
     })
 })

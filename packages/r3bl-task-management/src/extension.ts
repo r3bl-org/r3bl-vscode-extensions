@@ -2,7 +2,7 @@
 
 import * as vscode from "vscode"
 import { showStatusBarMessage } from "r3bl-common-code"
-import { TaskSpaceManager } from "./taskSpaceManager"
+import { TaskSpaceManager, getTaskFileName } from "./taskSpaceManager"
 import {
     showTaskSpacesDialog,
     showPushTaskSpacePicker,
@@ -77,27 +77,7 @@ async function createTaskSpaceFromFile(
             return // User cancelled
         }
 
-        // Ask for task space name
-        const fileBaseName = path.basename(selected.taskFile, ".md")
-        const suggestedName = fileBaseName.replace(/^task_/, "") // Remove task_ prefix
-
-        const name = await vscode.window.showInputBox({
-            prompt: "Enter task space name",
-            value: suggestedName,
-            validateInput: (value) => {
-                if (!value || value.trim().length === 0) {
-                    return "Name cannot be empty"
-                }
-                if (manager.getTaskSpaces().some((ts) => ts.name === value)) {
-                    return `Task space "${value}" already exists`
-                }
-                return null
-            },
-        })
-
-        if (!name) {
-            return // User cancelled
-        }
+        const fileName = getTaskFileName(selected.taskFile)
 
         // Open the task file FIRST, then create the task space
         // This ensures the task file is in the current tabs when createTaskSpace captures them
@@ -115,12 +95,14 @@ async function createTaskSpaceFromFile(
 
         // Now create task space - it will capture the task file in the tabs
         // Set as active immediately to avoid race condition
-        await manager.createTaskSpace(name, selected.taskFile, true)
+        await manager.createTaskSpace(selected.taskFile, true, undefined, {
+            createFileIfMissing: false,
+        })
 
         // Update status bar
         updateStatusBar(statusBarItem, manager)
 
-        showStatusBarMessage(`Created task space "${name}"`, "success")
+        showStatusBarMessage(`Created task space "${fileName}"`, "success")
     } catch (error) {
         showStatusBarMessage(`Failed to create task space: ${error}`, "error")
     }
@@ -136,7 +118,12 @@ export async function activate(context: vscode.ExtensionContext) {
     await manager.initialize()
 
     // Initialize Jump Point Navigation manager (.vscode/jump-points.json or workspaceState fallback)
-    await jumpPointsManager.initialize(context, () => manager.getActiveTaskSpace())
+    await jumpPointsManager.initialize(context, () => {
+        const active = manager.getActiveTaskSpace()
+        return active
+            ? { id: active.id, name: getTaskFileName(active.taskFile) }
+            : undefined
+    })
 
     // Auto-sync bundled .agents/skills/ when enabled and workspace uses AGENTS.md or Task Spaces
     await autoSyncCodingAgentSkills(context)
@@ -200,7 +187,10 @@ export async function activate(context: vscode.ExtensionContext) {
                 const currentTabs = await manager.getCurrentOpenTabs()
                 await manager.updateTaskSpaceTabs(activeTaskSpace.id, currentTabs)
                 updateStatusBar(statusBarItem, manager)
-                showStatusBarMessage(`Saved "${activeTaskSpace.name}"`, "success")
+                showStatusBarMessage(
+                    `Saved "${getTaskFileName(activeTaskSpace.taskFile)}"`,
+                    "success",
+                )
             } catch (error) {
                 showStatusBarMessage(`Failed to save: ${error}`, "error")
             }
@@ -218,7 +208,8 @@ export async function activate(context: vscode.ExtensionContext) {
                 return
             }
 
-            const message = `Finish and Archive task "${activeTaskSpace.name}"?\n\nThe associated file "${path.basename(activeTaskSpace.taskFile!)}" will be moved to task/done/.`
+            const fileName = getTaskFileName(activeTaskSpace.taskFile)
+            const message = `Finish and Archive task "${fileName}"?\n\n"${fileName}" will be moved to task/done/.`
             const result = await vscode.window.showWarningMessage(
                 message,
                 { modal: true },
@@ -231,7 +222,7 @@ export async function activate(context: vscode.ExtensionContext) {
                     updateStatusBar(statusBarItem, manager)
                     if (returnedTo) {
                         showStatusBarMessage(
-                            `Finished task & returned to "${returnedTo.name}"`,
+                            `Finished task & returned to "${getTaskFileName(returnedTo.taskFile)}"`,
                             "success",
                         )
                     } else {
@@ -261,23 +252,23 @@ export async function activate(context: vscode.ExtensionContext) {
                 }
                 if (result.outcome === "resumed-stack" && result.returnedTo) {
                     const prefix = result.poppedFrom
-                        ? `Saved "${result.poppedFrom.name}" & resumed stack head`
+                        ? `Saved "${getTaskFileName(result.poppedFrom.taskFile)}" & resumed stack head`
                         : "Resumed stack head"
                     showStatusBarMessage(
-                        `${prefix} "${result.returnedTo.name}"`,
+                        `${prefix} "${getTaskFileName(result.returnedTo.taskFile)}"`,
                         "success",
                     )
                 } else if (result.returnedTo) {
                     const prefix = result.poppedFrom
-                        ? `Paused "${result.poppedFrom.name}" & returned to`
+                        ? `Paused "${getTaskFileName(result.poppedFrom.taskFile)}" & returned to`
                         : "Popped to"
                     showStatusBarMessage(
-                        `${prefix} "${result.returnedTo.name}"`,
+                        `${prefix} "${getTaskFileName(result.returnedTo.taskFile)}"`,
                         "success",
                     )
                 } else if (result.poppedFrom) {
                     showStatusBarMessage(
-                        `Paused "${result.poppedFrom.name}" (Task Stack empty)`,
+                        `Paused "${getTaskFileName(result.poppedFrom.taskFile)}" (Task Stack empty)`,
                         "info",
                     )
                 }
@@ -307,7 +298,7 @@ export async function activate(context: vscode.ExtensionContext) {
                 return
             }
 
-            const message = `Move task "${activeTaskSpace.name}" to backlog?\n\nThis will move the file to task/pending/ and clear its context state.`
+            const message = `Move task "${getTaskFileName(activeTaskSpace.taskFile)}" to backlog?\n\nThis will move the file to task/pending/ and clear its context state.`
             const result = await vscode.window.showWarningMessage(
                 message,
                 { modal: true },
@@ -341,7 +332,7 @@ export async function activate(context: vscode.ExtensionContext) {
                 await manager.closeCurrentTaskSpace()
                 updateStatusBar(statusBarItem, manager)
                 showStatusBarMessage(
-                    `Closed task space "${activeTaskSpace.name}"`,
+                    `Closed task space "${getTaskFileName(activeTaskSpace.taskFile)}"`,
                     "success",
                 )
             } catch (error) {
