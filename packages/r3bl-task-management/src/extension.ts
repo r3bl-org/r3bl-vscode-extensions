@@ -115,15 +115,17 @@ export async function activate(context: vscode.ExtensionContext) {
     manager = new TaskSpaceManager(context, async (id) => {
         await jumpPointsManager.deleteJumpPointsForTask(id)
     })
-    await manager.initialize()
 
-    // Initialize Jump Point Navigation manager (.vscode/jump-points.json or workspaceState fallback)
+    // Initialize Jump Point Navigation manager BEFORE manager.initialize() so startup
+    // orphan pruning can clean up scoped jump points in .vscode/jump-points.json.
     await jumpPointsManager.initialize(context, () => {
         const active = manager.getActiveTaskSpace()
         return active
             ? { id: active.id, name: getTaskFileName(active.taskFile) }
             : undefined
     })
+
+    await manager.initialize()
 
     // Auto-sync bundled .agents/skills/ when enabled and workspace uses AGENTS.md or Task Spaces
     await autoSyncCodingAgentSkills(context)
@@ -362,6 +364,10 @@ export async function activate(context: vscode.ExtensionContext) {
         if (manager.isSyncingFromFileWatcher()) {
             return
         }
+
+        // User explicitly modified tabs: clear incomplete-restore protection synchronously
+        // before the debounce window so a fast switch-away still persists intentional edits.
+        manager.clearIncompleteRestoreFlag()
 
         // Check if auto-save is enabled
         const config = vscode.workspace.getConfiguration("r3bl-task-management")

@@ -172,6 +172,19 @@ export class TaskSpaceManager {
      * This allows multiple VSCode windows to have different task spaces active.
      */
     private activeTaskSpaceId: string | undefined
+
+    /**
+     * Tracks the task space ID whose most recent restore skipped one or more missing
+     * files on disk. While set, `captureOutgoingActiveTabs` skips overwriting that
+     * space's saved tabs so transient missing files (e.g., another git branch) do not
+     * wipe saved tab lists when switching away.
+     *
+     * Cleared synchronously on any user tab mutation (`clearIncompleteRestoreFlag`),
+     * on explicit save (`updateTaskSpaceTabs`), on every next restore, and whenever
+     * `activeTaskSpaceId` leaves this ID. Never persisted.
+     */
+    private incompleteRestoreTaskSpaceId: string | undefined
+
     private onTaskSpaceDeleted?: (id: string) => Promise<void>
 
     constructor(
@@ -192,6 +205,31 @@ export class TaskSpaceManager {
      */
     isSyncingFromFileWatcher(): boolean {
         return this.pendingFileWatcherSyncs > 0
+    }
+
+    /**
+     * Clears the incomplete-restore protection flag once the user explicitly modifies
+     * open tabs (opening, closing, or pinning). Must be invoked synchronously inside
+     * `onDidChangeTabs` before the auto-save debounce so a fast switch-away still
+     * persists intentional tab closes.
+     */
+    clearIncompleteRestoreFlag(): void {
+        this.incompleteRestoreTaskSpaceId = undefined
+    }
+
+    /**
+     * Centralized setter for `activeTaskSpaceId` that keeps `incompleteRestoreTaskSpaceId`
+     * consistent whenever focus leaves that task space.
+     */
+    private async setActiveTaskSpaceId(id: string | undefined): Promise<void> {
+        this.activeTaskSpaceId = id
+        if (
+            this.incompleteRestoreTaskSpaceId &&
+            this.incompleteRestoreTaskSpaceId !== id
+        ) {
+            this.incompleteRestoreTaskSpaceId = undefined
+        }
+        await this.storage.setActiveTaskSpaceId(id)
     }
 
     /**
@@ -232,8 +270,83 @@ export class TaskSpaceManager {
         // Load activeTaskSpaceId from workspaceState (per-instance)
         this.activeTaskSpaceId = this.storage.getActiveTaskSpaceId()
 
-        // Dashboard Workflow: Discover unlinked task files on startup
+        // Dashboard Workflow: Enforce strict 1:1 contract on startup —
+        // prune task spaces whose taskFile no longer exists on disk, then discover new files.
+        await this.pruneOrphanedTaskSpaces()
         await this.discoverUnlinkedTaskFiles()
+    }
+
+    /**
+     * Enforces the strict 1:1 contract between `task/*.md` files on disk and Task Spaces
+     * in `.vscode/task-spaces.json` on startup (symmetric to `discoverUnlinkedTaskFiles()`
+     * and live `onDidDelete`). Removes any Task Space whose `taskFile` no longer exists on
+     * disk, cleans dangling `taskSpaceStackIds`, reconciles `activeTaskSpaceId`, prunes
+     * scoped jump points, and persists once if anything changed.
+     */
+    async pruneOrphanedTaskSpaces(): Promise<string[]> {
+        const workspaceFolder = this.getWorkspaceFolder()
+        if (!workspaceFolder) {
+            return []
+        }
+
+        const orphanedIds: string[] = []
+        const surviving: TaskSpace[] = []
+
+        for (const ts of this.data.taskSpaces) {
+            if (!ts.taskFile) {
+                orphanedIds.push(ts.id)
+                continue
+            }
+
+            const fileUri = path.isAbsolute(ts.taskFile)
+                ? vscode.Uri.file(ts.taskFile)
+                : vscode.Uri.joinPath(workspaceFolder.uri, ts.taskFile)
+
+            let exists = false
+            try {
+                await vscode.workspace.fs.stat(fileUri)
+                exists = true
+            } catch {
+                exists = false
+            }
+
+            if (exists) {
+                surviving.push(ts)
+            } else {
+                orphanedIds.push(ts.id)
+            }
+        }
+
+        const survivingIds = new Set(surviving.map((ts) => ts.id))
+        const prevStackIds = this.data.taskSpaceStackIds ?? []
+        const filteredStackIds = prevStackIds.filter((id) => survivingIds.has(id))
+        const stackChanged = filteredStackIds.length !== prevStackIds.length
+
+        if (orphanedIds.length > 0 || stackChanged) {
+            this.data.taskSpaces = surviving
+            this.data.taskSpaceStackIds = filteredStackIds
+
+            for (const id of orphanedIds) {
+                await this.storage.removeLastAccessed(id)
+                if (this.onTaskSpaceDeleted) {
+                    await this.onTaskSpaceDeleted(id)
+                }
+            }
+
+            await this.clearActiveIfDeleted()
+            await this.save()
+
+            if (orphanedIds.length > 0) {
+                console.log(
+                    `Pruned ${orphanedIds.length} orphaned task space(s) whose taskFile no longer exists on disk`,
+                )
+            }
+        } else {
+            // Reconcile stale per-instance activeTaskSpaceId even if task-spaces.json is clean
+            await this.clearActiveIfDeleted()
+        }
+
+        return orphanedIds
     }
 
     /**
@@ -335,8 +448,7 @@ export class TaskSpaceManager {
         )
         const nextActiveId = getActiveTaskSpaceIdFromState(tr.state)
         if (nextActiveId !== this.activeTaskSpaceId) {
-            this.activeTaskSpaceId = nextActiveId
-            await this.storage.setActiveTaskSpaceId(nextActiveId)
+            await this.setActiveTaskSpaceId(nextActiveId)
         }
     }
 
@@ -433,8 +545,7 @@ export class TaskSpaceManager {
                 this.getValidTaskSpaceIds(),
             )
             this.data.taskSpaceStackIds = [...tr.snapshot.taskSpaceStackIds]
-            this.activeTaskSpaceId = tr.snapshot.activeTaskSpaceId
-            await this.storage.setActiveTaskSpaceId(this.activeTaskSpaceId)
+            await this.setActiveTaskSpaceId(tr.snapshot.activeTaskSpaceId)
         }
 
         // Set lastAccessed in workspace state (stored separately to avoid git noise)
@@ -463,8 +574,7 @@ export class TaskSpaceManager {
         await this.archiveAndRemoveTaskSpaceRecord(index, moveTaskFile)
 
         this.data.taskSpaceStackIds = [...tr.snapshot.taskSpaceStackIds]
-        this.activeTaskSpaceId = tr.snapshot.activeTaskSpaceId
-        await this.storage.setActiveTaskSpaceId(this.activeTaskSpaceId)
+        await this.setActiveTaskSpaceId(tr.snapshot.activeTaskSpaceId)
 
         if (tr.closeAllTabs) {
             await this.closeAllOpenTabsSuppressed()
@@ -590,6 +700,13 @@ export class TaskSpaceManager {
             : this.getActiveTaskSpace()
         if (!space) return
 
+        if (this.incompleteRestoreTaskSpaceId === space.id) {
+            // Editor tabs do not faithfully reflect `space.tabs` because its last restore
+            // skipped missing files and the user made no tab edits since.
+            this.incompleteRestoreTaskSpaceId = undefined
+            return
+        }
+
         const config = vscode.workspace.getConfiguration("r3bl-task-management")
         const autoSave = config.get<boolean>("autoSaveCurrentTaskSpace", true)
         if (!autoSave) return
@@ -630,8 +747,7 @@ export class TaskSpaceManager {
             return
         }
 
-        this.activeTaskSpaceId = tr.snapshot.activeTaskSpaceId
-        await this.storage.setActiveTaskSpaceId(this.activeTaskSpaceId)
+        await this.setActiveTaskSpaceId(tr.snapshot.activeTaskSpaceId)
 
         if (tr.closeAllTabs) {
             await this.closeAllOpenTabsSuppressed()
@@ -994,6 +1110,10 @@ export class TaskSpaceManager {
             throw new Error("Task space not found")
         }
 
+        if (this.incompleteRestoreTaskSpaceId === id) {
+            this.incompleteRestoreTaskSpaceId = undefined
+        }
+
         taskSpace.tabs = tabs
         taskSpace.activeTab = this.getActiveTab()
         await this.save()
@@ -1251,8 +1371,12 @@ export class TaskSpaceManager {
 
         // 2. Open tabs that should be added (at end initially)
         const tabsToOpen = savedTabs.filter((t) => !currentPaths.has(t.path))
+        let skippedMissingCount = 0
         for (const tab of tabsToOpen) {
-            await this.openSingleTab(tab.path, workspaceFolder)
+            const opened = await this.openSingleTab(tab.path, workspaceFolder)
+            if (!opened) {
+                skippedMissingCount++
+            }
         }
 
         // 3. Reorder tabs to match saved order
@@ -1267,8 +1391,19 @@ export class TaskSpaceManager {
         }
 
         // Update active task space ID (per-instance, stored in workspaceState)
-        this.activeTaskSpaceId = id
-        await this.storage.setActiveTaskSpaceId(id)
+        await this.setActiveTaskSpaceId(id)
+
+        // Record whether this restore skipped missing files so leaving untouched does not
+        // clobber `taskSpace.tabs` with the incomplete editor tab set
+        this.incompleteRestoreTaskSpaceId = skippedMissingCount > 0 ? id : undefined
+
+        if (skippedMissingCount > 0) {
+            const noun = skippedMissingCount === 1 ? "file" : "files"
+            showStatusBarMessage(
+                `Skipped ${skippedMissingCount} missing ${noun} on restore`,
+                "warning",
+            )
+        }
 
         // Update lastAccessed in workspace state (stored separately to avoid git noise)
         await this.storage.setLastAccessed(id, Date.now())
@@ -1300,12 +1435,13 @@ export class TaskSpaceManager {
     }
 
     /**
-     * Open a single tab without pinning
+     * Open a single tab without pinning.
+     * Returns `true` if opened, `false` if the file could not be opened on disk.
      */
     private async openSingleTab(
         relativePath: string,
         workspaceFolder: vscode.WorkspaceFolder | undefined,
-    ): Promise<void> {
+    ): Promise<boolean> {
         try {
             const absolutePath = this.toAbsolutePath(relativePath, workspaceFolder)
             const uri = vscode.Uri.file(absolutePath)
@@ -1313,8 +1449,10 @@ export class TaskSpaceManager {
                 preview: false,
                 preserveFocus: true,
             })
+            return true
         } catch (error) {
             console.log(`Failed to open tab: ${relativePath}`)
+            return false
         }
     }
 

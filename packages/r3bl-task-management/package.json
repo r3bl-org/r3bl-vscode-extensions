@@ -1,7 +1,7 @@
 {
     "name": "r3bl-task-management",
     "displayName": "R3BL Task Management",
-    "version": "1.8.2",
+    "version": "1.8.3",
     "description": "Preserve spatial context per task with Task Spaces, an explicit Task Stack, and Jump Point Navigation",
     "categories": [
         "Other"

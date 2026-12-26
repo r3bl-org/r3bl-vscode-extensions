@@ -5,6 +5,30 @@ All notable changes to the R3BL VSCode Extensions will be documented in this fil
 The format is based on [Keep a Changelog](http://keepachangelog.com/) and this project
 adheres to [Semantic Versioning](http://semver.org/).
 
+## [2026-12-26] - Strict 1:1 Startup Pruning & Missing-Tab Restore Guard
+
+### Package Versions
+
+- **R3BL Task Management**: 1.8.2 → 1.8.3
+- **R3BL Extension Pack**: 1.7.2 → 1.7.3
+
+### Changes
+
+- **R3BL Task Management 1.8.3**: Hardened startup reconciliation and tab restore against
+  missing files and stale workspace entries
+    - Added `pruneOrphanedTaskSpaces()` during `TaskSpaceManager.initialize()` to enforce
+      the strict 1:1 `task/*.md` contract on startup (pruning missing-`taskFile` entries,
+      cleaning `taskSpaceStackIds`, reconciling `activeTaskSpaceId`, and pruning scoped
+      jump points after initializing `jumpPointsManager` first)
+    - Updated `openSingleTab()` and `diffSwitchToTaskSpace()` to surface a status-bar
+      warning (`Skipped N missing file(s) on restore`) instead of failing silently
+    - Added in-memory `incompleteRestoreTaskSpaceId` guard in `captureOutgoingActiveTabs()`
+      so leaving a partially or totally un-restorable Task Space untouched does not clobber
+      saved tabs, cleared synchronously in `onDidChangeTabs` (pre-debounce), in
+      `updateTaskSpaceTabs()`, and on every `activeTaskSpaceId` transition
+- **R3BL Extension Pack 1.7.3**: Bumped extension pack version to include
+  `r3bl-task-management` 1.8.3
+
 ## [2026-12-24] - Use Exact Task Filename as Single Source of Truth
 
 ### Package Versions
